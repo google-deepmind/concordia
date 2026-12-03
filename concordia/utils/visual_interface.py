@@ -1323,7 +1323,8 @@ def visualize_config_to_html(
 
     function sendCommand(endpoint, successCallback) {{
       var xhr = new XMLHttpRequest();
-      xhr.open('GET', endpoint, true);
+      xhr.open('POST', endpoint, true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.onreadystatechange = function() {{
         if (xhr.readyState === 4) {{
           if (xhr.status === 200) {{
@@ -1348,7 +1349,7 @@ def visualize_config_to_html(
       xhr.onerror = function() {{
         logConsole('Network error — is the server running?', 'error');
       }};
-      xhr.send();
+      xhr.send('{{}}');
     }}
 
     function logConsole(message, type) {{

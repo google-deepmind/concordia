@@ -249,7 +249,9 @@ def test_stopped_controls_survive_reload(browser, server):
     url = f'http://127.0.0.1:{server.bound_port}/'
     page.goto(url)
     _assert_controls(page, 'Paused')
-    response = page.request.post(url + 'stop').json()
+    response = page.request.post(
+        url + 'stop', headers={'Content-Type': 'application/json'}
+    ).json()
     assert response['status'] == 'stopped'
     _assert_controls(page, 'Stopped')
     page.reload()
