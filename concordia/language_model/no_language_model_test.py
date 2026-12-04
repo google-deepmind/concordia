@@ -75,8 +75,10 @@ class RandomChoiceLanguageModelTest(absltest.TestCase):
     self.assertEqual(random.getstate(), state_before)
 
 
-def _numpy_global_state_bytes() -> bytes:
-  return np.random.get_state()[1].tobytes()
+def _numpy_global_state() -> tuple[bytes, int]:
+  """Returns the Mersenne Twister key and position of the global generator."""
+  state = np.random.get_state(legacy=True)
+  return state[1].tobytes(), state[2]
 
 
 class BiasedMedianChoiceLanguageModelTest(absltest.TestCase):
@@ -93,13 +95,13 @@ class BiasedMedianChoiceLanguageModelTest(absltest.TestCase):
 
   def test_seeded_call_does_not_change_global_numpy_state(self):
     np.random.seed(9182)
-    state_before = _numpy_global_state_bytes()
+    state_before = _numpy_global_state()
 
     no_language_model.BiasedMedianChoiceLanguageModel().sample_choice(
         'prompt', ['a', 'b', 'c'], seed=7
     )
 
-    self.assertEqual(_numpy_global_state_bytes(), state_before)
+    self.assertEqual(_numpy_global_state(), state_before)
 
   def test_same_seed_and_responses_produce_same_result(self):
     model = no_language_model.BiasedMedianChoiceLanguageModel()
@@ -137,7 +139,7 @@ class BiasedMedianChoiceLanguageModelTest(absltest.TestCase):
     # np.random.rand() from the global generator and nothing from `random`.
     np.random.seed(9182)
     np.random.rand()
-    expected_numpy_state = _numpy_global_state_bytes()
+    expected_numpy_state = _numpy_global_state()
     np.random.seed(9182)
     random.seed(9182)
     python_state_before = random.getstate()
@@ -146,14 +148,14 @@ class BiasedMedianChoiceLanguageModelTest(absltest.TestCase):
         median_probability=1.0
     ).sample_choice('prompt', ['a', 'b', 'c'])
 
-    self.assertEqual(_numpy_global_state_bytes(), expected_numpy_state)
+    self.assertEqual(_numpy_global_state(), expected_numpy_state)
     self.assertEqual(random.getstate(), python_state_before)
 
   def test_empty_responses_do_not_change_global_random_state(self):
     random.seed(9182)
     np.random.seed(9182)
     python_state_before = random.getstate()
-    numpy_state_before = _numpy_global_state_bytes()
+    numpy_state_before = _numpy_global_state()
 
     result = no_language_model.BiasedMedianChoiceLanguageModel().sample_choice(
         'prompt', [], seed=7
@@ -161,7 +163,7 @@ class BiasedMedianChoiceLanguageModelTest(absltest.TestCase):
 
     self.assertEqual(result, (0, '', {}))
     self.assertEqual(random.getstate(), python_state_before)
-    self.assertEqual(_numpy_global_state_bytes(), numpy_state_before)
+    self.assertEqual(_numpy_global_state(), numpy_state_before)
 
 
 if __name__ == '__main__':
