@@ -14,6 +14,7 @@
 
 """Tests for the no-language-model implementations."""
 
+import pickle
 import random
 
 from absl.testing import absltest
@@ -75,10 +76,9 @@ class RandomChoiceLanguageModelTest(absltest.TestCase):
     self.assertEqual(random.getstate(), state_before)
 
 
-def _numpy_global_state() -> tuple[bytes, int]:
-  """Returns the Mersenne Twister key and position of the global generator."""
-  state = np.random.get_state(legacy=True)
-  return state[1].tobytes(), state[2]
+def _numpy_global_state() -> bytes:
+  """Returns a snapshot of the full state of the global NumPy generator."""
+  return pickle.dumps(np.random.get_state())
 
 
 class BiasedMedianChoiceLanguageModelTest(absltest.TestCase):
