@@ -277,7 +277,8 @@ class EconomicProfileTest(absltest.TestCase):
   def test_build_economic_profiles_requires_region(self):
     configs = [_MockAgentConfig(name="Eve", home_place="palm_heights_3")]
     with self.assertRaises(TypeError):
-      getattr(economic_profile, "build_economic_profiles")(configs)
+      build_fn = getattr(economic_profile, "build_economic_profiles")
+      build_fn(configs)  # pylint: disable=missing-kwoa
 
   def test_unknown_region_raises(self):
     with self.assertRaises(KeyError):
