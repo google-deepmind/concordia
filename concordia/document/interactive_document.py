@@ -323,7 +323,7 @@ class InteractiveDocument(document.Document):
       original_indices = self._rng.permutation(len(answers))
     else:
       original_indices = range(len(answers))
-    options = {key: answers[i] for key, i in zip(_letters(), original_indices)}
+    options = {key: answers[i] for key, i in zip(_letters(), original_indices)}  # pyrefly: ignore[bad-index]
     self._question(f'Question: {question}\n')
     for key, option in options.items():
       self._question(f'  ({key}) {option}\n')
@@ -332,7 +332,7 @@ class InteractiveDocument(document.Document):
     if len(options) == 1:
       (only_key,) = options
       self._response(f'{only_key})\n')
-      return original_indices[0]
+      return original_indices[0]  # pyrefly: ignore[bad-return]
     idx, response, debug = self._model.sample_choice(
         prompt=self._model_view.text(),
         responses=list(options.keys()),
@@ -340,7 +340,7 @@ class InteractiveDocument(document.Document):
     self._model_response(response)
     self._response(')\n')
     self.debug(f'[{debug}]')
-    return original_indices[idx]
+    return original_indices[idx]  # pyrefly: ignore[bad-return]
 
   def yes_no_question(self, question: str) -> bool:
     """Presents a yes/no question to the agent.

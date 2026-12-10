@@ -395,7 +395,7 @@ class InteractiveDocumentWithTools(interactive_document.InteractiveDocument):
 
     letters = 'abcdefghijklmnopqrstuvwxyz'
     options: dict[str, Any] = {
-        letters[i]: answers[idx] for i, idx in enumerate(original_indices)
+        letters[i]: answers[idx] for i, idx in enumerate(original_indices)  # pyrefly: ignore[bad-index]
     }
 
     # Inject tool descriptions as a preamble (system-prompt style)
@@ -443,7 +443,7 @@ class InteractiveDocumentWithTools(interactive_document.InteractiveDocument):
           self._model_response(f'({letter})\n')
           # Find the original index
           letter_idx = list(options.keys()).index(letter)
-          return original_indices[letter_idx]
+          return original_indices[letter_idx]  # pyrefly: ignore[bad-return]
 
         # Couldn't parse - treat as final response and use sample_choice
         self._model_response(response + '\n')
@@ -455,7 +455,7 @@ class InteractiveDocumentWithTools(interactive_document.InteractiveDocument):
         self._model_response(choice_response)
         self._response(')\n')
         self.debug(f'[{debug}]')
-        return original_indices[idx]
+        return original_indices[idx]  # pyrefly: ignore[bad-return]
 
       # Execute the tool call
       tool_name, args = tool_call
@@ -486,7 +486,7 @@ class InteractiveDocumentWithTools(interactive_document.InteractiveDocument):
     self._model_response(response)
     self._response(')\n')
     self.debug(f'[{debug}]')
-    return original_indices[idx]
+    return original_indices[idx]  # pyrefly: ignore[bad-return]
 
   def yes_no_question(self, question: str) -> bool:
     """Presents a yes/no question, allowing tool use before answering.
