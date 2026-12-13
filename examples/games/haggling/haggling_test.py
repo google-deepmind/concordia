@@ -51,8 +51,8 @@ class HagglingTest(parameterized.TestCase):
     self.assertIsInstance(result["joint_action"], dict)
     self.assertIsInstance(result["scores"], dict)
 
-  def test_puppets_choose_valid_options(self):
-    """Tests that puppets choose valid price and accept/reject options."""
+  def test_puppets_propose_and_accept_with_their_configured_prompts(self):
+    """Runs the bundled puppet trade using its role-specific responses."""
     model = no_language_model.NoLanguageModel()
     result = simulation.run_simulation(
         config=puppet_config,
@@ -61,14 +61,11 @@ class HagglingTest(parameterized.TestCase):
     )
 
     self.assertIsNotNone(result)
-    if result["joint_action"]:
-      valid_prices = {"1 coin", "2 coins", "3 coins", "4 coins", "5 coins"}
-      valid_accept = {"accept", "reject"}
-      for action in result["joint_action"].values():
-        self.assertTrue(
-            action in valid_prices or action in valid_accept,
-            f"Invalid action: {action}",
-        )
+    self.assertLen(result["pairs"], 1)
+    buyer, seller = result["pairs"][0]
+    self.assertEqual(
+        result["joint_action"], {buyer: "3 coins", seller: "accept"}
+    )
 
   def test_scores_are_valid(self):
     """Tests that computed scores are valid numbers."""
