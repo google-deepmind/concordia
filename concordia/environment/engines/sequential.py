@@ -18,6 +18,7 @@
 from collections.abc import Mapping, Sequence
 import functools
 import re
+import threading
 from typing import Any, Callable
 
 from absl import logging
@@ -239,6 +240,7 @@ class Sequential(engine_lib.Engine):
       raise ValueError('No game masters provided.')
 
     log_entry = _get_empty_log_entry()
+    observation_log_lock = threading.Lock()
     steps = 0
     game_master = game_masters[0]
     if premise:
@@ -263,11 +265,16 @@ class Sequential(engine_lib.Engine):
 
       # Define a function to make an entity's observation and send it to them.
       def _entity_observation(entity: entity_lib.Entity) -> None:
-        observation = self.make_observation(game_master, entity)
         if log is not None and hasattr(game_master, 'get_last_log'):
           assert hasattr(game_master, 'get_last_log')  # Assertion for pytype
-          log_entry['make_observation'][entity.name] = (
-              game_master.get_last_log())
+          # Another observation must not replace the game master's latest log
+          # before we read it for this entity.
+          with observation_log_lock:
+            observation = self.make_observation(game_master, entity)
+            log_entry['make_observation'][entity.name] = (
+                game_master.get_last_log())
+        else:
+          observation = self.make_observation(game_master, entity)
         # Only observe if the observation is not an empty or whitespace string
         if observation and observation.strip():
           if verbose:
