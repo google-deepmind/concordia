@@ -103,7 +103,12 @@ class CheckpointTest(parameterized.TestCase):
     game_master = mock.create_autospec(entity_lib.Entity, instance=True)
     game_master.name = 'GM'
     engine_type().run_loop(
-        game_masters=[game_master], entities=[], max_steps=0
+        game_masters=[game_master],
+        entities=[],
+        premise='',
+        max_steps=0,
+        verbose=False,
+        log=None,
     )
     game_master.act.assert_not_called()
 
