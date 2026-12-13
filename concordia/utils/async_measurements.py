@@ -30,18 +30,14 @@ class ReactiveMeasurements(measurements_lib.Measurements):
   enables reactive subscribers to capture log data atomically as it is produced.
 
   Usage:
-    measurements = ReactiveMeasurements()
+    Pass a ReactiveMeasurements instance to EntityAgentWithLogging. It
+    publishes component logs with the entity's name as their capture key:
 
-    # Components set up logging channels as usual:
-    component.set_logging_channel(
-        measurements.get_channel('my_component').append
-    )
-
-    # To capture logs atomically during an act() call:
-    with measurements.capture() as captured:
+    with measurements.capture(entity.name) as captured:
         result = entity.act(action_spec)
-    # captured now contains {channel_name: datum} for all data emitted
-    # during the act() call.
+
+    The captured mapping contains the latest datum per channel for that
+    entity. To publish manually, use publish_datum with the same capture_key.
   """
 
   def __init__(self):
