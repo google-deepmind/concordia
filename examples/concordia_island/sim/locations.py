@@ -1041,6 +1041,23 @@ BRECKSVILLE_DOWNTOWN = {
         display_name="The Speakeasy",
         description="A trendy cocktail bar downtown, popular on weekends.",
     ),
+    # First-date venues used by the dating scheduler.
+    "sunset_cafe": Location(
+        name="sunset_cafe",
+        display_name="Primer Coffee & Cocktails",
+        description=(
+            "A day-to-night cafe at Valor Acres: espresso and pastries"
+            " in the morning, cocktails and wine in the evening."
+        ),
+    ),
+    "lighthouse_hike": Location(
+        name="lighthouse_hike",
+        display_name="Chippewa Creek Gorge Overlook",
+        description=(
+            "The scenic overlook off Route 82 in Brecksville Reservation,"
+            " where the Gorge Trail's stone stairs lead down to the creek."
+        ),
+    ),
     # Common rooms for the 5 existing building prefixes
     "sunset_apartments_common_room": Location(
         name="sunset_apartments_common_room",
@@ -1172,6 +1189,37 @@ def _make_brecksville_1000_preset() -> SettingPreset:
 SETTING_PRESETS: dict[str, SettingPreset] = {}
 
 
+def preset_from_town(spec) -> SettingPreset:
+  """Builds a SettingPreset from a sim/town_presets.TownSpec."""
+  # Imported here: town_presets and towns import nothing from this module,
+  # but keeping the import local avoids a cycle if that ever changes.
+  from examples.concordia_island.sim import economic_profile  # pylint: disable=g-import-not-at-top
+  from examples.concordia_island.sim import town_presets  # pylint: disable=g-import-not-at-top
+
+  town_presets.validate(spec, economic_profile.HOME_PREFIX_TO_CLASS)
+  public_locations = {
+      p.id: Location(
+          name=p.id, display_name=p.display_name, description=p.description
+      )
+      for p in town_presets.all_public_places(spec)
+  }
+  buildings = {
+      b.id: {
+          "display_name": b.display_name,
+          "description": b.description,
+          "num_units": town_presets.UNITS_PER_TIER[b.tier],
+      }
+      for b in spec.buildings
+  }
+  return SettingPreset(
+      name=spec.name,
+      community_description=spec.community_description,
+      buildings=buildings,
+      public_locations=public_locations,
+      locations_prompt=town_presets.locations_prompt(spec),
+  )
+
+
 def _register_presets() -> None:
   """Register all setting presets."""
   for factory in (
@@ -1183,6 +1231,10 @@ def _register_presets() -> None:
   ):
     preset = factory()
     SETTING_PRESETS[preset.name] = preset
+  from examples.concordia_island.sim import towns  # pylint: disable=g-import-not-at-top
+
+  for spec in towns.TOWNS:
+    SETTING_PRESETS[spec.name] = preset_from_town(spec)
 
 
 _register_presets()

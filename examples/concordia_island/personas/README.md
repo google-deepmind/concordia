@@ -16,8 +16,8 @@ Builds one entry per resident:
     e.g. `millbrook_apts_unit_12`), workplace, age, gender, sexual
     orientation, ethnicity, relationship status, political orientation,
     hobbies and, for Brecksville, neighborhood.
--   **Names** come from census name tables (`census_names.py`). They are also
-    seeded and always unique.
+-   **Names** come from real name tables (US census or Wikidata snapshots;
+    see below). They are also seeded and always unique.
 -   **Personality and backstory**: the LLM writes a one-line personality and
     a one-sentence backstory, in batches of 20.
 -   **Couples** are paired and share a home.
@@ -39,6 +39,28 @@ The `--setting` options are listed below.
 | `island`                        | Concordia Island        | `island`                        | `concordia_island` |
 | `kerala`                        | Alappuzha, Kerala       | `kerala`                        | `kerala`           |
 | `lagos`                         | Lagos, Nigeria          | `lagos`                         | none yet           |
+| `concordia_island_1000`         | From the TownSpec       | `concordia_island_1000`         | none yet           |
+| `kerala_1000`                   | From the TownSpec       | `kerala_1000`                   | none yet           |
+| `lagos_1000`                    | From the TownSpec       | `lagos_1000`                    | none yet           |
+
+The `*_1000` settings read buildings, tier sizes, occupations, neighborhoods
+and the location context from the `sim/towns` TownSpec of the same name
+(`sim/town_presets.py`); the script fails if that spec is not registered.
+
+Name sources (no fallbacks; an unknown ethnicity or missing snapshot is an
+error):
+
+-   US settings (`brecksville`, `island`, `concordia_island_1000`): 2020 US
+    census tables (`census_names.py`).
+-   `kerala`, `kerala_1000`: Wikidata (CC0) given/family names of people born
+    in Kerala (`name_data/kerala_wikidata.json`).
+-   `lagos`, `lagos_1000`: Wikidata names of people born in Lagos State (75%
+    of the probability) topped up with Nigerian citizens (25%)
+    (`name_data/lagos_wikidata.json`).
+
+Wikidata names are weighted by how many people carry them, never repeat, and
+never equal a real person's full name. Refresh the snapshots with
+`python -m examples.concordia_island.personas.name_data.fetch_wikidata_names`.
 
 If a batch's LLM output can't be parsed after `--max_retries` attempts, the
 script stops with an error. It never writes placeholder text. The same applies

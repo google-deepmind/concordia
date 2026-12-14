@@ -28536,46 +28536,75 @@ class CensusNameSampler:
       self,
       pool: List[Tuple[str, int]],
   ) -> str:
-    """Sample a name from a weighted pool."""
+    """Sample a name from a weighted pool; raises ValueError if it is empty."""
     if not pool:
-      return 'Alex'
+      raise ValueError('Cannot sample a name from an empty census pool.')
     names, weights = zip(*pool)
     return self._rng.choices(names, weights=weights, k=1)[0]
+
+  @staticmethod
+  def _check_ethnicity(ethnicity: str) -> None:
+    if ethnicity not in _ETHNICITY_KEYS:
+      raise ValueError(
+          f'No US census name data for ethnicity {ethnicity!r}; known'
+          f' ethnicities are {_ETHNICITY_KEYS}. Use a different name source'
+          ' (e.g. personas/wikidata_names.py) for other populations.'
+      )
 
   def sample_first_name(
       self,
       ethnicity: str,
       gender: Optional[str] = None,
   ) -> str:
-    """Sample a first name weighted by census frequency for this ethnicity."""
+    """Sample a first name weighted by census frequency for this ethnicity.
+
+    Args:
+      ethnicity: One of the census ethnicity keys.
+      gender: 'woman'/'female' uses female names; anything else uses male
+        names (kept for reproducibility of existing rosters).
+
+    Returns:
+      A first name.
+
+    Raises:
+      ValueError: if the ethnicity has no census data or its pool is empty.
+    """
+    self._check_ethnicity(ethnicity)
     if gender == 'woman' or gender == 'female':
       pool = self._first_by_eth_female.get(ethnicity)
     elif gender == 'man' or gender == 'male':
       pool = self._first_by_eth_male.get(ethnicity)
     else:
-      # Fallback or non-binary: use combined or random choice from either
-      # Putting unclassified in both means both pools are large.
-      # Let's just use female pool as default or combine them.
-      # For simplicity, let's use male pool if gender not specified or unknown.
+      # Unspecified or non-binary: male pool (kept so existing seeded
+      # rosters reproduce).
       pool = self._first_by_eth_male.get(ethnicity)
 
     if not pool:
-      # Fallback to White American if ethnicity not found
-      if gender == 'woman' or gender == 'female':
-        pool = self._first_by_eth_female.get('White American', [])
-      else:
-        pool = self._first_by_eth_male.get('White American', [])
-
+      raise ValueError(
+          f'Census first-name pool for {ethnicity!r} (gender={gender!r}) is'
+          ' empty.'
+      )
     return self._weighted_sample(pool)
 
   def sample_last_name(
       self,
       ethnicity: str,
   ) -> str:
-    """Sample a last name weighted by census frequency for this ethnicity."""
+    """Sample a last name weighted by census frequency for this ethnicity.
+
+    Args:
+      ethnicity: One of the census ethnicity keys.
+
+    Returns:
+      A last name.
+
+    Raises:
+      ValueError: if the ethnicity has no census data or its pool is empty.
+    """
+    self._check_ethnicity(ethnicity)
     pool = self._last_by_eth.get(ethnicity)
     if not pool:
-      pool = self._last_by_eth.get('White American', [])
+      raise ValueError(f'Census last-name pool for {ethnicity!r} is empty.')
     return self._weighted_sample(pool)
 
   def sample_full_name(
@@ -28627,8 +28656,10 @@ class CensusNameSampler:
         'gender' keys.
     """
     used = set()
-    for agent in agents:
-      ethnicity = agent.get('ethnicity', 'White American')
+    for i, agent in enumerate(agents):
+      ethnicity = agent.get('ethnicity')
+      if not ethnicity:
+        raise ValueError(f'Agent {i} has no ethnicity; cannot sample a name.')
       gender = agent.get('gender')
       name = self.sample_full_name(
           ethnicity=ethnicity,

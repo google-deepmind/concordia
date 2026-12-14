@@ -64,6 +64,8 @@ from concordia.document import interactive_document
 from concordia.language_model import language_model
 
 from examples.concordia_island.personas import census_names
+from examples.concordia_island.personas import wikidata_names
+from examples.concordia_island.sim import town_presets
 
 FLAGS = flags.FLAGS
 
@@ -78,10 +80,18 @@ def _define_flags() -> None:
   flags.DEFINE_enum(
       'setting',
       'brecksville',
-      ['brecksville', 'ohio_suburb', 'island', 'kerala', 'lagos'],
+      [
+          'brecksville',
+          'ohio_suburb',
+          'island',
+          'kerala',
+          'lagos',
+          *TOWN_SETTINGS,
+      ],
       'Population setting; picks location context, home prefixes, occupations'
       ' and ethnicities. brecksville is an alias for ohio_suburb (the bundled'
-      ' Brecksville, Ohio population). island is Concordia Island.',
+      ' Brecksville, Ohio population). island is Concordia Island. The *_1000'
+      ' settings are built from the sim/towns TownSpec of the same name.',
   )
   flags.DEFINE_string(
       'island_name',
@@ -536,6 +546,98 @@ SETTING_OVERRIDES = {
     },
 }
 
+# === Name sources ===
+# Each setting config may carry 'names'; the default is the US census tables
+# (personas/census_names.py), which only cover US census ethnicities.
+CENSUS_NAMES: Dict[str, Any] = {'source': 'census'}
+KERALA_NAMES: Dict[str, Any] = {
+    'source': 'wikidata',
+    'snapshot': wikidata_names.KERALA_SNAPSHOT,
+    'pools': ('kerala_born',),
+    'pool_shares': (1.0,),
+}
+# People born in Lagos State get most of the probability; Nigerian citizens
+# top up the pool (more distinct names) with a smaller share.
+LAGOS_NAMES: Dict[str, Any] = {
+    'source': 'wikidata',
+    'snapshot': wikidata_names.LAGOS_SNAPSHOT,
+    'pools': ('lagos_born', 'nigeria_citizens'),
+    'pool_shares': (0.75, 0.25),
+}
+SETTING_OVERRIDES['kerala']['names'] = KERALA_NAMES
+SETTING_OVERRIDES['lagos']['names'] = LAGOS_NAMES
+
+# 1000-resident towns (sim/towns): setting value == TownSpec.name. Tiers,
+# buildings, occupations and neighborhoods come from the spec; this table only
+# adds the persona-side ethnicity labels and name source. 'ethnicities' are the
+# keys the name source understands; 'ethnicity_labels' (optional) maps each to
+# the label stored on the persona after the name has been sampled.
+TOWN_SETTINGS: Dict[str, Dict[str, Any]] = {
+    'concordia_island_1000': {
+        'ethnicities': list(ETHNICITIES),
+        'names': CENSUS_NAMES,
+        # Residents are islanders, not Americans: census keys -> labels.
+        'ethnicity_labels': {
+            'White American': 'White',
+            'Black American': 'Black',
+            'Latino/Hispanic': 'Latino/Hispanic',
+            'East Asian American': 'East Asian',
+            'South Asian American': 'South Asian',
+            'Middle Eastern American': 'Middle Eastern',
+            'Pacific Islander': 'Pacific Islander',
+            'Native American': 'Indigenous',
+            'Mixed/Multiracial': 'Mixed/Multiracial',
+        },
+    },
+    'kerala_1000': {
+        'ethnicities': ['Malayali'],
+        'names': KERALA_NAMES,
+    },
+    'lagos_1000': {
+        'ethnicities': ['Nigerian (Lagos)'],
+        'names': LAGOS_NAMES,
+    },
+}
+
+
+def town_spec(setting: str) -> town_presets.TownSpec:
+  """The registered sim/towns TownSpec named `setting`; raises if absent."""
+  from examples.concordia_island.sim import towns  # pylint: disable=g-import-not-at-top
+
+  for spec in towns.TOWNS:
+    if spec.name == setting:
+      return spec
+  raise ValueError(
+      f'No TownSpec named {setting!r} in examples.concordia_island.sim.towns'
+      f'.TOWNS (registered: {[s.name for s in towns.TOWNS]}).'
+  )
+
+
+def _town_setting_config(setting: str) -> Dict[str, Any]:
+  """Builds a SETTING_OVERRIDES-style config from the town's TownSpec."""
+  spec = town_spec(setting)
+  buildings = town_presets.building_for_tier(spec)
+  total_units = sum(town_presets.UNITS_PER_TIER.values())
+  tiers = {}
+  for tier in town_presets.TIERS:
+    tiers[tier] = {
+        'prefix': buildings[tier].id,
+        'fraction': town_presets.UNITS_PER_TIER[tier] / total_units,
+        'age_mu': ECONOMIC_TIERS[tier]['age_mu'],
+        'age_sigma': ECONOMIC_TIERS[tier]['age_sigma'],
+        'occupations': list(spec.occupations[tier]),
+        'max_units': town_presets.UNITS_PER_TIER[tier],
+    }
+  # build_roster formats location_context with str.format.
+  intro = spec.intro.strip().replace('{', '{{').replace('}', '}}')
+  return {
+      'default_name': spec.display_name,
+      'location_context': intro,
+      'economic_tiers': tiers,
+      'town_spec': spec,
+      **TOWN_SETTINGS[setting],
+  }
+
 
 # Settings without an entry in SETTING_OVERRIDES use the module defaults.
 _SETTING_ALIASES = {'brecksville': 'ohio_suburb', 'island': ''}
@@ -543,19 +645,24 @@ DEFAULT_COMMUNITY_NAME = 'Concordia Island'
 
 
 def canonical_setting(setting: str) -> str:
-  """Maps a --setting value to its SETTING_OVERRIDES key ('' = island)."""
+  """Maps a --setting value to its config key ('' = island)."""
   setting = _SETTING_ALIASES.get(setting, setting)
-  if setting and setting not in SETTING_OVERRIDES:
+  if setting and setting not in SETTING_OVERRIDES and (
+      setting not in TOWN_SETTINGS
+  ):
     raise ValueError(
         f'Unknown setting {setting!r}; expected one of'
-        f' {sorted(set(SETTING_OVERRIDES) | set(_SETTING_ALIASES))}.'
+        f' {sorted(set(SETTING_OVERRIDES) | set(_SETTING_ALIASES) | set(TOWN_SETTINGS))}.'
     )
   return setting
 
 
 def get_setting_config(setting: str) -> dict[str, Any]:
   """Get demographic overrides for a setting."""
-  return SETTING_OVERRIDES.get(canonical_setting(setting), {})
+  setting = canonical_setting(setting)
+  if setting in TOWN_SETTINGS:
+    return _town_setting_config(setting)
+  return SETTING_OVERRIDES.get(setting, {})
 
 
 def community_name_for(setting: str, override: str = '') -> str:
@@ -580,7 +687,51 @@ _SIM_SETTING_PRESETS = {
 
 def sim_setting_preset(setting: str) -> str:
   """Returns the sim/locations.py preset name for a --setting value."""
-  return _SIM_SETTING_PRESETS[canonical_setting(setting)]
+  setting = canonical_setting(setting)
+  if setting in TOWN_SETTINGS:
+    return town_spec(setting).name
+  return _SIM_SETTING_PRESETS[setting]
+
+
+def make_name_sampler(
+    setting_config: Dict[str, Any], seed: int
+) -> census_names.CensusNameSampler | wikidata_names.WikidataNameSampler:
+  """The name sampler for a setting config (census unless 'names' says so)."""
+  names = setting_config.get('names', CENSUS_NAMES)
+  if names['source'] == 'census':
+    return census_names.CensusNameSampler(seed=seed)
+  if names['source'] == 'wikidata':
+    return wikidata_names.WikidataNameSampler(
+        names['snapshot'],
+        seed=seed,
+        pools=names['pools'],
+        pool_shares=names['pool_shares'],
+    )
+  raise ValueError(f'Unknown name source {names["source"]!r}.')
+
+
+def relabel_ethnicities(
+    agents: List[Dict[str, Any]], setting_config: Dict[str, Any]
+) -> None:
+  """Applies setting_config['ethnicity_labels'] in place (no-op if absent).
+
+  Args:
+    agents: Agents whose 'ethnicity' is a name-source key.
+    setting_config: Setting config, possibly with 'ethnicity_labels'.
+
+  Raises:
+    ValueError: if an agent's ethnicity has no label in the mapping.
+  """
+  labels = setting_config.get('ethnicity_labels')
+  if not labels:
+    return
+  for i, agent in enumerate(agents):
+    key = agent['ethnicity']
+    if key not in labels:
+      raise ValueError(
+          f'Agent {i}: ethnicity {key!r} has no label in ethnicity_labels.'
+      )
+    agent['ethnicity'] = labels[key]
 
 
 def _assign_demographics(
@@ -641,6 +792,15 @@ def _assign_demographics(
       tier_sizes[tier] = size
       remaining -= size
 
+  for tier, size in tier_sizes.items():
+    max_units = tiers_config[tier].get('max_units')
+    if max_units is not None and size > max_units:
+      raise ValueError(
+          f'Setting {setting!r}: {size} {tier} residents but building'
+          f' {tiers_config[tier]["prefix"]!r} has only {max_units} homes;'
+          ' lower --num_agents.'
+      )
+
   unit_counters = {tier: 0 for tier in tiers}
 
   # Pre-generate relationship statuses to ensure exact 50/50 split
@@ -673,16 +833,19 @@ def _assign_demographics(
       relationship_status = statuses[status_idx]
       status_idx += 1
 
-      # Assign neighborhood (ohio_suburb only for now)
+      home_place = f'{tier_info["prefix"]}_unit_{unit_num}'
+      spec = setting_config.get('town_spec')
       neighborhood = ''
-      if setting == 'ohio_suburb' and tier in tier_neighborhoods:
+      if spec is not None:
+        neighborhood = town_presets.neighborhood_for_home(spec, home_place)
+      elif setting == 'ohio_suburb' and tier in tier_neighborhoods:
         tier_nbrs = tier_neighborhoods[tier]
         neighborhood = tier_nbrs[nbr_counters[tier] % len(tier_nbrs)]
         nbr_counters[tier] += 1
 
       agents.append({
           'economic_class': tier,
-          'home_place': f'{tier_info["prefix"]}_unit_{unit_num}',
+          'home_place': home_place,
           'work_place': occupation,
           'age': age,
           'gender': gender,
@@ -701,6 +864,7 @@ def _assign_demographics(
 def _pair_couples(
     agents: List[Dict[str, Any]],
     rng: random.Random,
+    same_tier: bool = False,
 ) -> None:
   """Pair some agents as couples in-place.
 
@@ -710,6 +874,9 @@ def _pair_couples(
   Args:
     agents: List of agent dictionaries to pair.
     rng: Seeded random number generator.
+    same_tier: Only pair agents with the same economic_class, so the shared
+      home is in a building of both partners' tier. Legacy settings keep
+      False so their seeded rosters reproduce.
   """
   available = [
       i
@@ -729,6 +896,8 @@ def _pair_couples(
       if partner_idx in paired or partner_idx == idx:
         continue
       partner = agents[partner_idx]
+      if same_tier and partner['economic_class'] != agent['economic_class']:
+        continue
 
       # Check orientation compatibility
       if _is_compatible(agent, partner):
@@ -1024,10 +1193,17 @@ def generate_population(
   logging.info('Assigning demographics for %d agents...', num_agents)
   agents = _assign_demographics(rng, num_agents, setting=setting)
 
-  # Names come from census data (deterministic, no LLM needed).
-  logging.info('Assigning names from census data...')
-  name_sampler = census_names.CensusNameSampler(seed=seed)
+  # Names come from real name tables (deterministic, no LLM needed): US
+  # census by default, Wikidata snapshots for settings that say so.
+  setting_config = get_setting_config(setting)
+  logging.info(
+      'Assigning names (%s)...',
+      setting_config.get('names', CENSUS_NAMES)['source'],
+  )
+  name_sampler = make_name_sampler(setting_config, seed)
   name_sampler.sample_population(agents)
+  # Persona-facing ethnicity labels (after names, which use the source keys).
+  relabel_ethnicities(agents, setting_config)
 
   if model is not None:
     total_batches = (len(agents) + batch_size - 1) // batch_size
@@ -1056,8 +1232,9 @@ def generate_population(
       )
     print(flush=True)  # newline after progress bar
 
-  # Pair couples (now that names are assigned).
-  _pair_couples(agents, rng)
+  # Pair couples (now that names are assigned). Town settings pair within a
+  # tier so every shared home matches both partners' economic class.
+  _pair_couples(agents, rng, same_tier=setting in TOWN_SETTINGS)
 
   names = [a['name'] for a in agents]
   duplicates = sorted({n for n in names if names.count(n) > 1})
@@ -1084,12 +1261,16 @@ def build_roster(
       location_name=community_name
   )
   tiers_config = setting_config.get('economic_tiers', ECONOMIC_TIERS)
+  names = dict(setting_config.get('names', CENSUS_NAMES))
+  if 'snapshot' in names:
+    names['snapshot'] = os.path.basename(names['snapshot'])
   return {
       'metadata': {
           'location_name': community_name,
           'setting': setting or 'island',
           'setting_preset': sim_setting_preset(setting),
           'context': context,
+          'name_source': names,
           'num_agents': len(agents),
           'seed': seed,
           'dry_run': dry_run,
