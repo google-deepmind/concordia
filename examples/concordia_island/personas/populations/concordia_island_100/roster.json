@@ -1,0 +1,2072 @@
+{
+  "metadata": {
+    "location_name": "Concordia Island",
+    "setting": "concordia_island_1000",
+    "setting_preset": "concordia_island_1000",
+    "context": "Concordia Island is a small island in the Pacific Ocean, home to roughly one thousand residents, almost all of them born and raised on the island. Harbour Town, the only town, sits on the sheltered western harbour, where a daily ferry links the island to the mainland several hours away. Around it lie a coral lagoon to the north, the surf-battered windward coast to the east, green leeward hills inland, and an old lighthouse on the rocky southern point. Everyone knows everyone, news travels fast, and life follows the tides, the ferry timetable and the fishing season.",
+    "name_source": {
+      "source": "census"
+    },
+    "num_agents": 100,
+    "seed": 42,
+    "dry_run": false,
+    "economic_tiers": {
+      "lower_middle": {
+        "count": 50
+      },
+      "middle": {
+        "count": 25
+      },
+      "upper_middle": {
+        "count": 15
+      },
+      "upper": {
+        "count": 7
+      },
+      "elite": {
+        "count": 3
+      }
+    },
+    "orientation_distribution": {
+      "heterosexual": 83,
+      "homosexual": 13,
+      "bisexual": 4
+    },
+    "gender_distribution": {
+      "man": 59,
+      "woman": 41,
+      "non-binary": 0
+    }
+  },
+  "agents": [
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_1",
+      "work_place": "community_center",
+      "age": 43,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Indigenous",
+      "relationship_status": "single",
+      "political_orientation": "socialist",
+      "hobbies": [
+        "board games and puzzles",
+        "gardening and nature",
+        "dancing"
+      ],
+      "unit_num": 1,
+      "neighborhood": "harbourside",
+      "name": "Debra White",
+      "personality": "Empathetic and resourceful, always willing to lend a listening ear to neighbors.",
+      "backstory": "Debra White coordinates youth and family support workshops at the local community center, drawing upon her deep Indigenous heritage to foster inclusion across Concordia Island."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_2",
+      "work_place": "market",
+      "age": 69,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Mixed/Multiracial",
+      "relationship_status": "single",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "social media and content creation",
+        "photography"
+      ],
+      "unit_num": 2,
+      "neighborhood": "saltmarsh",
+      "name": "Leo Jones",
+      "personality": "Gruff on the outside but deeply sentimental, with a dry sense of humor.",
+      "backstory": "Leo Jones has operated a fresh produce stall at the island market for decades, taking pride in his mixed background and encyclopedic knowledge of regional farming."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_3",
+      "work_place": "general_store",
+      "age": 44,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "White",
+      "relationship_status": "married to Ryder Holland",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "religious activities"
+      ],
+      "unit_num": 3,
+      "neighborhood": "windward",
+      "name": "Rebecca Meyer",
+      "personality": "Organized and observant, with a warm and grounded demeanor.",
+      "backstory": "Rebecca Meyer balances shift schedules and manages stock deliveries at the general store to support her household and maintain a reliable local hub.",
+      "partner_idx": 37
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_4",
+      "work_place": "market",
+      "age": 85,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Indigenous",
+      "relationship_status": "single",
+      "political_orientation": "apolitical",
+      "hobbies": [
+        "music and arts"
+      ],
+      "unit_num": 4,
+      "neighborhood": "palm_grove",
+      "name": "Gina Shaw",
+      "personality": "Wise and sprightly, possessing an infectious zest for storytelling.",
+      "backstory": "Gina Shaw continues to sell handmade woven crafts at the open-air market, sharing Indigenous traditions and island memories with every passerby."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_18",
+      "work_place": "market",
+      "age": 27,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Black",
+      "relationship_status": "married to Melissa Sellers",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "cooking and food",
+        "community volunteering"
+      ],
+      "unit_num": 5,
+      "neighborhood": "windward",
+      "name": "Earl Smith",
+      "personality": "Ambitious and disciplined, constantly striving to improve his craft.",
+      "backstory": "Earl Smith works long hours managing a spice and dry goods stall in the market to provide a secure future for his growing family.",
+      "partner_idx": 17
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_6",
+      "work_place": "general_store",
+      "age": 21,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Mixed/Multiracial",
+      "relationship_status": "married to Danny Kaur",
+      "political_orientation": "libertarian",
+      "hobbies": [
+        "meditation and yoga",
+        "crafts and DIY"
+      ],
+      "unit_num": 6,
+      "neighborhood": "harbourside",
+      "name": "Taylor Taylor",
+      "personality": "Energetic and friendly, quick to strike up lighthearted conversations.",
+      "backstory": "Taylor Taylor recently took on a full-time clerk position at the general store, enjoying the daily interactions with longtime island residents as she settles into married life.",
+      "partner_idx": 13
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_7",
+      "work_place": "cafe",
+      "age": 49,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Mixed/Multiracial",
+      "relationship_status": "single",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "cooking and food",
+        "music and arts"
+      ],
+      "unit_num": 7,
+      "neighborhood": "saltmarsh",
+      "name": "Lisa Jones",
+      "personality": "Perceptive and resilient, with an easy laugh that puts customers at ease.",
+      "backstory": "Lisa Jones serves morning regulars at the harbor-side cafe, taking pride in maintaining her financial independence and contributing to the island's bustling social life."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_8",
+      "work_place": "shopping_plaza",
+      "age": 55,
+      "gender": "woman",
+      "sexual_orientation": "homosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "married to Christina Lee",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "reading and writing",
+        "meditation and yoga",
+        "photography"
+      ],
+      "unit_num": 8,
+      "neighborhood": "windward",
+      "name": "Kellie Santana",
+      "personality": "Meticulous and dependable, with a quiet passion for customer service.",
+      "backstory": "Kellie Santana oversees daily inventory and customer relations at a clothing boutique in the shopping plaza, sharing a quiet home life with her wife.",
+      "partner_idx": 32
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_9",
+      "work_place": "office_floor_creative",
+      "age": 29,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Latino/Hispanic",
+      "relationship_status": "single",
+      "political_orientation": "apolitical",
+      "hobbies": [
+        "community volunteering"
+      ],
+      "unit_num": 9,
+      "neighborhood": "palm_grove",
+      "name": "Jacqueline Vargas",
+      "personality": "Imaginative and driven, always eager to experiment with new design trends.",
+      "backstory": "Jacqueline Vargas works as a junior graphic designer on the creative office floor, creating eye-catching promotional materials for local businesses across Concordia Island."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_10",
+      "work_place": "shopping_plaza",
+      "age": 35,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "East Asian",
+      "relationship_status": "married to Brandon Thompson",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "photography",
+        "board games and puzzles"
+      ],
+      "unit_num": 10,
+      "neighborhood": "lagoon_side",
+      "name": "Annie Wong",
+      "personality": "Patient and attentive, renowned for her calm under pressure.",
+      "backstory": "Annie Wong manages customer inquiries and retail displays at an electronics shop in the shopping plaza, carefully balancing work with her family commitments.",
+      "partner_idx": 12
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_19",
+      "work_place": "shopping_plaza",
+      "age": 48,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "White",
+      "relationship_status": "married to Carla Howard",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "reading and writing"
+      ],
+      "unit_num": 11,
+      "neighborhood": "palm_grove",
+      "name": "Richard Edwards",
+      "personality": "Practical and affable, known for his straightforward problem-solving skills.",
+      "backstory": "Richard Edwards works in maintenance and retail operations at the shopping plaza, diligently keeping facilities running smoothly to support his household.",
+      "partner_idx": 18
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_12",
+      "work_place": "cafe",
+      "age": 25,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Black",
+      "relationship_status": "single",
+      "political_orientation": "libertarian",
+      "hobbies": [
+        "meditation and yoga"
+      ],
+      "unit_num": 12,
+      "neighborhood": "saltmarsh",
+      "name": "Sandra Harris",
+      "personality": "Vibrant and inquisitive, bringing cheerful optimism wherever she goes.",
+      "backstory": "Sandra Harris crafts specialty beverages at the downtown cafe while saving money to invest in her long-term education and career goals."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_10",
+      "work_place": "shopping_plaza",
+      "age": 36,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Indigenous",
+      "relationship_status": "married to Annie Wong",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "crafts and DIY",
+        "music and arts"
+      ],
+      "unit_num": 13,
+      "neighborhood": "lagoon_side",
+      "name": "Brandon Thompson",
+      "personality": "Thoughtful and community-minded, with a calm and welcoming presence.",
+      "backstory": "Brandon Thompson assists customers at a sports and outdoor gear shop in the shopping plaza, eager to encourage youth engagement in island wilderness activities.",
+      "partner_idx": 9
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_6",
+      "work_place": "community_center",
+      "age": 57,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Pacific Islander",
+      "relationship_status": "married to Taylor Taylor",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "fitness and sports",
+        "music and arts",
+        "cooking and food"
+      ],
+      "unit_num": 14,
+      "neighborhood": "harbourside",
+      "name": "Danny Kaur",
+      "personality": "Generous and gregarious, often the first to volunteer for heavy lifting.",
+      "backstory": "Danny Kaur organizes athletic leagues and facilities setup at the community center, celebrating his Pacific Islander roots by hosting inclusive cultural events.",
+      "partner_idx": 5
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_15",
+      "work_place": "office_floor_creative",
+      "age": 23,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "East Asian",
+      "relationship_status": "married to Ezra Roy",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "community volunteering"
+      ],
+      "unit_num": 15,
+      "neighborhood": "lagoon_side",
+      "name": "Melissa Wang",
+      "personality": "Detail-oriented and bright, possessing a knack for visual storytelling.",
+      "backstory": "Melissa Wang assists with digital campaigns and concept art at the creative office floor, collaborating closely with colleagues while building a home with her spouse.",
+      "partner_idx": 24
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_16",
+      "work_place": "office_floor_creative",
+      "age": 42,
+      "gender": "man",
+      "sexual_orientation": "homosexual",
+      "ethnicity": "Black",
+      "relationship_status": "single",
+      "political_orientation": "libertarian",
+      "hobbies": [
+        "music and arts",
+        "fitness and sports",
+        "collecting and antiques"
+      ],
+      "unit_num": 16,
+      "neighborhood": "harbourside",
+      "name": "Travis Riley",
+      "personality": "Charismatic and articulate, skilled at inspiring collaborative teamwork.",
+      "backstory": "Travis Riley produces multimedia content and brand strategies on the creative office floor, championing diverse artistic perspectives within the island's business community."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_17",
+      "work_place": "restaurant",
+      "age": 63,
+      "gender": "woman",
+      "sexual_orientation": "homosexual",
+      "ethnicity": "East Asian",
+      "relationship_status": "single",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "crafts and DIY",
+        "social media and content creation"
+      ],
+      "unit_num": 17,
+      "neighborhood": "saltmarsh",
+      "name": "Anna Lee",
+      "personality": "Quietly resolute and gracious, holding high standards for culinary craft.",
+      "backstory": "Anna Lee works as a prep cook in a bustling island restaurant, dedicating her evenings to mastering traditional recipes after years of living independently."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_18",
+      "work_place": "community_center",
+      "age": 34,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "White",
+      "relationship_status": "married to Earl Smith",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "fishing and outdoors",
+        "religious activities"
+      ],
+      "unit_num": 18,
+      "neighborhood": "windward",
+      "name": "Melissa Sellers",
+      "personality": "Outgoing and compassionate, with a talent for bringing people together.",
+      "backstory": "Melissa Sellers plans recreational activities and manages outreach programs at the community center, aiming to strengthen neighborhood ties for young families like her own.",
+      "partner_idx": 4
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_19",
+      "work_place": "restaurant",
+      "age": 27,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Indigenous",
+      "relationship_status": "married to Richard Edwards",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "fitness and sports"
+      ],
+      "unit_num": 19,
+      "neighborhood": "palm_grove",
+      "name": "Carla Howard",
+      "personality": "Hardworking and adaptable, maintaining a positive attitude during busy rushes.",
+      "backstory": "Carla Howard serves diners at a popular waterfront restaurant, drawing on her strong work ethic and Indigenous roots to build stability with her spouse.",
+      "partner_idx": 10
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_20",
+      "work_place": "cafe",
+      "age": 21,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Middle Eastern",
+      "relationship_status": "single",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "meditation and yoga",
+        "gaming and technology"
+      ],
+      "unit_num": 20,
+      "neighborhood": "lagoon_side",
+      "name": "Cynthia Adams",
+      "personality": "Curious and gentle-spirited, with an eye for subtle details.",
+      "backstory": "Cynthia Adams prepares artisanal coffee and pastries at the neighborhood cafe, enjoying the chance to meet different community members as she starts her independent adult life."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_21",
+      "work_place": "shopping_plaza",
+      "age": 51,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Black",
+      "relationship_status": "single",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "travel and exploration",
+        "fitness and sports",
+        "fishing and outdoors"
+      ],
+      "unit_num": 21,
+      "neighborhood": "harbourside",
+      "name": "Kristen Davenport",
+      "personality": "Pragmatic, observant, and deeply devoted to her independence.",
+      "backstory": "After raising her family on the mainland, Kristen Davenport relocated to Concordia Island to manage inventory at a boutique clothing shop in the shopping plaza."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_22",
+      "work_place": "medical_clinic",
+      "age": 41,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Mixed/Multiracial",
+      "relationship_status": "single",
+      "political_orientation": "apolitical",
+      "hobbies": [
+        "collecting and antiques"
+      ],
+      "unit_num": 22,
+      "neighborhood": "saltmarsh",
+      "name": "Dominick Woods",
+      "personality": "Calm under pressure with a reassuring and empathetic presence.",
+      "backstory": "Dominick Woods works as a dedicated medical assistant at the local clinic, finding purpose in caring for island residents who need routine checkups."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_23",
+      "work_place": "general_store",
+      "age": 36,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Middle Eastern",
+      "relationship_status": "single",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "music and arts",
+        "reading and writing",
+        "community volunteering"
+      ],
+      "unit_num": 23,
+      "neighborhood": "windward",
+      "name": "Barbara Burton",
+      "personality": "Resourceful, quick-witted, and always ready with a clever solution.",
+      "backstory": "Having grown up helping in her family's retail business, Barbara Burton now keeps the shelves stocked and customers organized at the island's busy general store."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_27",
+      "work_place": "general_store",
+      "age": 50,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Middle Eastern",
+      "relationship_status": "married to Barbara Hayes",
+      "political_orientation": "libertarian",
+      "hobbies": [
+        "fishing and outdoors",
+        "gaming and technology"
+      ],
+      "unit_num": 24,
+      "neighborhood": "saltmarsh",
+      "name": "John Myers",
+      "personality": "Steadfast, patient, and grounded in traditional family values.",
+      "backstory": "John Myers handles deliveries and stockroom logistics for the general store, working hard each day to support his spouse and home life.",
+      "partner_idx": 26
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_15",
+      "work_place": "cafe",
+      "age": 21,
+      "gender": "man",
+      "sexual_orientation": "bisexual",
+      "ethnicity": "Mixed/Multiracial",
+      "relationship_status": "married to Melissa Wang",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "fishing and outdoors",
+        "music and arts",
+        "board games and puzzles"
+      ],
+      "unit_num": 25,
+      "neighborhood": "lagoon_side",
+      "name": "Ezra Roy",
+      "personality": "Energetic, expressive, and fiercely loyal to his partner.",
+      "backstory": "Having recently married his high school sweetheart, Ezra Roy crafts specialty espresso drinks at a neighborhood cafe while saving up for their future home.",
+      "partner_idx": 14
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_26",
+      "work_place": "restaurant",
+      "age": 42,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Black",
+      "relationship_status": "single",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "crafts and DIY",
+        "collecting and antiques",
+        "music and arts"
+      ],
+      "unit_num": 26,
+      "neighborhood": "harbourside",
+      "name": "Jeremiah Barnes",
+      "personality": "Reflective, soft-spoken, and passionate about culinary arts.",
+      "backstory": "Jeremiah Barnes cooks on the line at a seaside restaurant, taking pride in perfecting local recipes after moving to the island for a fresh start."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_27",
+      "work_place": "general_store",
+      "age": 23,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "White",
+      "relationship_status": "married to John Myers",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "fitness and sports",
+        "cooking and food"
+      ],
+      "unit_num": 27,
+      "neighborhood": "saltmarsh",
+      "name": "Barbara Hayes",
+      "personality": "Warm, organized, and enthusiastic about simple everyday connections.",
+      "backstory": "Barbara newlywed life with her career, Barbara Hayes works the front register at the general store and knows nearly every regular by name.",
+      "partner_idx": 23
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_28",
+      "work_place": "restaurant",
+      "age": 21,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "single",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "religious activities",
+        "cooking and food",
+        "fitness and sports"
+      ],
+      "unit_num": 28,
+      "neighborhood": "windward",
+      "name": "Nick Peterson",
+      "personality": "Ambitious, friendly, and eager to learn new hospitality skills.",
+      "backstory": "Nick Peterson works long evening shifts as a server at a popular island diner to pay off his vocational training courses."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_29",
+      "work_place": "restaurant",
+      "age": 62,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Middle Eastern",
+      "relationship_status": "married to Omar King",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "fishing and outdoors"
+      ],
+      "unit_num": 29,
+      "neighborhood": "palm_grove",
+      "name": "Peyton Foley",
+      "personality": "Nurturing, resilient, and always generous with life advice.",
+      "backstory": "Peyton Foley works alongside the kitchen crew at a bustling eatery, bringing decades of home-style Middle Eastern cooking traditions to the island's dining scene.",
+      "partner_idx": 34
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_30",
+      "work_place": "medical_clinic",
+      "age": 49,
+      "gender": "man",
+      "sexual_orientation": "homosexual",
+      "ethnicity": "White",
+      "relationship_status": "single",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "music and arts"
+      ],
+      "unit_num": 30,
+      "neighborhood": "lagoon_side",
+      "name": "Alex Jackson",
+      "personality": "Quietly witty, methodical, and valued for his steady dependability.",
+      "backstory": "Alex Jackson manages records and reception at the medical clinic, taking comfort in the structured routines and his peaceful solo life on the coast."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_31",
+      "work_place": "shopping_plaza",
+      "age": 23,
+      "gender": "woman",
+      "sexual_orientation": "bisexual",
+      "ethnicity": "Latino/Hispanic",
+      "relationship_status": "single",
+      "political_orientation": "libertarian",
+      "hobbies": [
+        "religious activities"
+      ],
+      "unit_num": 31,
+      "neighborhood": "harbourside",
+      "name": "Esther Medina",
+      "personality": "Vibrant, creative, and always experimenting with new trends.",
+      "backstory": "Esther Medina works retail at an accessories store in the shopping plaza while building a portfolio in visual merchandising."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_32",
+      "work_place": "community_center",
+      "age": 50,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Middle Eastern",
+      "relationship_status": "single",
+      "political_orientation": "libertarian",
+      "hobbies": [
+        "travel and exploration",
+        "community volunteering",
+        "reading and writing"
+      ],
+      "unit_num": 32,
+      "neighborhood": "saltmarsh",
+      "name": "Michael Hull",
+      "personality": "Community-minded, gentle, and eager to foster local connections.",
+      "backstory": "Michael Hull coordinates after-school programs and maintenance at the community center, dedicated to providing a safe haven for island youth."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_8",
+      "work_place": "shopping_plaza",
+      "age": 36,
+      "gender": "woman",
+      "sexual_orientation": "homosexual",
+      "ethnicity": "East Asian",
+      "relationship_status": "married to Kellie Santana",
+      "political_orientation": "libertarian",
+      "hobbies": [
+        "photography",
+        "fishing and outdoors"
+      ],
+      "unit_num": 33,
+      "neighborhood": "windward",
+      "name": "Christina Lee",
+      "personality": "Detail-oriented, composed, and dedicated to family harmony.",
+      "backstory": "Christina Lee manages a home goods outlet in the shopping plaza, sharing a quiet, comfortable life with her wife in their island cottage.",
+      "partner_idx": 7
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_46",
+      "work_place": "cafe",
+      "age": 28,
+      "gender": "woman",
+      "sexual_orientation": "homosexual",
+      "ethnicity": "East Asian",
+      "relationship_status": "married to Serenity Jones",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "collecting and antiques",
+        "community volunteering"
+      ],
+      "unit_num": 34,
+      "neighborhood": "harbourside",
+      "name": "Karen Knight",
+      "personality": "Upbeat, imaginative, and passionate about community hospitality.",
+      "backstory": "Karen Knight runs the morning counter at a neighborhood cafe, enjoying the fast-paced rush before returning home to her wife.",
+      "partner_idx": 45
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_29",
+      "work_place": "medical_clinic",
+      "age": 60,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Pacific Islander",
+      "relationship_status": "married to Peyton Foley",
+      "political_orientation": "apolitical",
+      "hobbies": [
+        "community volunteering"
+      ],
+      "unit_num": 35,
+      "neighborhood": "palm_grove",
+      "name": "Omar King",
+      "personality": "Gentle, wise, and deeply committed to patient comfort.",
+      "backstory": "With decades of experience in community wellness, Omar King serves as a patient transport coordinator at the medical clinic, supported by his loving spouse.",
+      "partner_idx": 28
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_36",
+      "work_place": "cafe",
+      "age": 21,
+      "gender": "man",
+      "sexual_orientation": "bisexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "single",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "photography",
+        "collecting and antiques"
+      ],
+      "unit_num": 36,
+      "neighborhood": "harbourside",
+      "name": "Jason Truong",
+      "personality": "Curious, thoughtful, and often found reading between work tasks.",
+      "backstory": "Jason Truong balances barista shifts at the local cafe while taking online university courses to broaden his opportunities."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_37",
+      "work_place": "market",
+      "age": 21,
+      "gender": "man",
+      "sexual_orientation": "homosexual",
+      "ethnicity": "East Asian",
+      "relationship_status": "married",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "cooking and food",
+        "crafts and DIY"
+      ],
+      "unit_num": 37,
+      "neighborhood": "saltmarsh",
+      "name": "Victor Yu",
+      "personality": "Industrious, cheerful, and proud of his practical skills.",
+      "backstory": "Victor Yu operates a fresh produce stall at the island market, working early hours alongside local vendors to build a secure foundation with his husband."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_3",
+      "work_place": "medical_clinic",
+      "age": 51,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Middle Eastern",
+      "relationship_status": "married to Rebecca Meyer",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "fishing and outdoors"
+      ],
+      "unit_num": 38,
+      "neighborhood": "windward",
+      "name": "Ryder Holland",
+      "personality": "Methodical, reliable, and deeply committed to his household.",
+      "backstory": "Ryder Holland maintains diagnostic equipment and clinic facilities, ensuring doctors have what they need while providing steady support for his family.",
+      "partner_idx": 2
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_48",
+      "work_place": "restaurant",
+      "age": 21,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Mixed/Multiracial",
+      "relationship_status": "married to Sara Evans",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "social media and content creation",
+        "gaming and technology",
+        "fishing and outdoors"
+      ],
+      "unit_num": 39,
+      "neighborhood": "windward",
+      "name": "William Clark",
+      "personality": "Eager, resilient, and focused on building a solid future.",
+      "backstory": "William Clark works as a line prep cook at a busy restaurant, determined to gain culinary experience and provide for his young marriage.",
+      "partner_idx": 47
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_40",
+      "work_place": "market",
+      "age": 34,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "White",
+      "relationship_status": "single",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "collecting and antiques",
+        "board games and puzzles"
+      ],
+      "unit_num": 40,
+      "neighborhood": "lagoon_side",
+      "name": "Donna King",
+      "personality": "Independent, vibrant, and enthusiastic about local artisan culture.",
+      "backstory": "Donna King sells regional crafts and baked goods at the open-air market, relishing the self-reliance of running her own small vendor booth."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_41",
+      "work_place": "general_store",
+      "age": 21,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Latino/Hispanic",
+      "relationship_status": "single",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "collecting and antiques",
+        "reading and writing",
+        "religious activities"
+      ],
+      "unit_num": 41,
+      "neighborhood": "harbourside",
+      "name": "Margaret Sweeney",
+      "personality": "Energetic and resourceful, always finding creative ways to brighten the store.",
+      "backstory": "Margaret Sweeney works the front counter at the general store while taking evening business classes to build a secure future on the island."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_42",
+      "work_place": "shopping_plaza",
+      "age": 43,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "single",
+      "political_orientation": "libertarian",
+      "hobbies": [
+        "cooking and food"
+      ],
+      "unit_num": 42,
+      "neighborhood": "saltmarsh",
+      "name": "Kelly Kaur",
+      "personality": "Pragmatic and observant, known for her sharp memory and steady presence.",
+      "backstory": "Kelly Kaur manages inventory for an apparel boutique in the shopping plaza, drawing on years of retail experience to keep operations smooth."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_43",
+      "work_place": "community_center",
+      "age": 76,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Indigenous",
+      "relationship_status": "single",
+      "political_orientation": "socialist",
+      "hobbies": [
+        "crafts and DIY",
+        "social media and content creation",
+        "travel and exploration"
+      ],
+      "unit_num": 43,
+      "neighborhood": "windward",
+      "name": "Raquel Boyd",
+      "personality": "Warm, patient, and full of traditional wisdom that comforts everyone around her.",
+      "backstory": "Raquel Boyd volunteers her afternoons hosting storytelling circles and craft workshops at the local community center."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_44",
+      "work_place": "general_store",
+      "age": 47,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "White",
+      "relationship_status": "single",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "gaming and technology"
+      ],
+      "unit_num": 44,
+      "neighborhood": "palm_grove",
+      "name": "Wyatt Clark",
+      "personality": "Quietly reliable and dependable, preferring action over idle conversation.",
+      "backstory": "Wyatt Clark oversees stock replenishment and maintenance at the general store, having settled into the island routine after years of wandering."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_45",
+      "work_place": "office_floor_creative",
+      "age": 42,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Black",
+      "relationship_status": "single",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "meditation and yoga",
+        "collecting and antiques"
+      ],
+      "unit_num": 45,
+      "neighborhood": "lagoon_side",
+      "name": "Peter Howard",
+      "personality": "Witty and perceptive, bringing a fresh and thoughtful perspective to team brainstorms.",
+      "backstory": "Peter Howard works as a graphic layout assistant on the creative office floor, balancing client briefs with his own artistic ambitions."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_46",
+      "work_place": "community_center",
+      "age": 21,
+      "gender": "woman",
+      "sexual_orientation": "homosexual",
+      "ethnicity": "Mixed/Multiracial",
+      "relationship_status": "married to Karen Knight",
+      "political_orientation": "libertarian",
+      "hobbies": [
+        "board games and puzzles",
+        "gaming and technology",
+        "photography"
+      ],
+      "unit_num": 46,
+      "neighborhood": "harbourside",
+      "name": "Serenity Jones",
+      "personality": "Vibrant and empathetic, passionate about fostering inclusivity wherever she goes.",
+      "backstory": "Serenity Jones coordinates youth outreach programs at the community center, supported wholeheartedly by her wife.",
+      "partner_idx": 33
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_47",
+      "work_place": "office_floor_creative",
+      "age": 45,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "married",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "board games and puzzles",
+        "reading and writing"
+      ],
+      "unit_num": 47,
+      "neighborhood": "saltmarsh",
+      "name": "Annie Morris",
+      "personality": "Imaginative and collaborative, gifted at weaving personal stories into striking designs.",
+      "backstory": "Annie Morris contributes as a copywriter on the creative floor, drawing inspiration from both her cultural heritage and family life."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_48",
+      "work_place": "medical_clinic",
+      "age": 22,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Middle Eastern",
+      "relationship_status": "married to William Clark",
+      "political_orientation": "socialist",
+      "hobbies": [
+        "gardening and nature"
+      ],
+      "unit_num": 48,
+      "neighborhood": "windward",
+      "name": "Sara Evans",
+      "personality": "Compassionate and detail-oriented, offering calm assurance in stressful situations.",
+      "backstory": "Sara Evans works as a medical receptionist at the clinic, managing patient flow while building a home with her husband.",
+      "partner_idx": 38
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_49",
+      "work_place": "community_center",
+      "age": 43,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Pacific Islander",
+      "relationship_status": "single",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "religious activities",
+        "fitness and sports"
+      ],
+      "unit_num": 49,
+      "neighborhood": "palm_grove",
+      "name": "Peter Xiong",
+      "personality": "Outgoing and physically active, eager to motivate others toward healthy living.",
+      "backstory": "Peter Xiong supervises the community center's recreational courts and fitness activities, organizing sports leagues for island residents."
+    },
+    {
+      "economic_class": "lower_middle",
+      "home_place": "sunset_apartments_unit_50",
+      "work_place": "community_center",
+      "age": 46,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "White",
+      "relationship_status": "single",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "fishing and outdoors",
+        "social media and content creation"
+      ],
+      "unit_num": 50,
+      "neighborhood": "lagoon_side",
+      "name": "Emerson Greer",
+      "personality": "Easygoing and neighborly, always ready to lend a helping hand with local events.",
+      "backstory": "Emerson Greer manages facilities and equipment logistics at the community center, enjoying the camaraderie of the island's gathering place."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_1",
+      "work_place": "city_hall",
+      "age": 55,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Mixed/Multiracial",
+      "relationship_status": "married",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "religious activities",
+        "dancing"
+      ],
+      "unit_num": 1,
+      "neighborhood": "coral_bay",
+      "name": "Dwayne Moore",
+      "personality": "Diplomatic and methodical, with a keen instinct for resolving bureaucratic impasses.",
+      "backstory": "Dwayne Moore serves as an administrative officer at city hall, relying on his deep community ties to address civic issues."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_2",
+      "work_place": "medical_clinic",
+      "age": 21,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Pacific Islander",
+      "relationship_status": "single",
+      "political_orientation": "libertarian",
+      "hobbies": [
+        "cooking and food"
+      ],
+      "unit_num": 2,
+      "neighborhood": "palm_grove",
+      "name": "Alexander Lopez",
+      "personality": "Ambitious and attentive, committed to learning every aspect of patient care.",
+      "backstory": "Alexander Lopez works as a junior laboratory technician at the medical clinic, eager to expand his healthcare career."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_3",
+      "work_place": "medical_clinic",
+      "age": 51,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Pacific Islander",
+      "relationship_status": "single",
+      "political_orientation": "libertarian",
+      "hobbies": [
+        "fitness and sports"
+      ],
+      "unit_num": 3,
+      "neighborhood": "lagoon_side",
+      "name": "Heather Ho",
+      "personality": "Resilient and gentle, with a reassuring bedside manner that puts patients at ease.",
+      "backstory": "Heather Ho has served as a dedicated staff nurse at the medical clinic for over a decade, earning widespread respect across Concordia Island."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_4",
+      "work_place": "shopping_plaza",
+      "age": 29,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Indigenous",
+      "relationship_status": "married",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "community volunteering",
+        "religious activities"
+      ],
+      "unit_num": 4,
+      "neighborhood": "windward",
+      "name": "Kaden Brandt",
+      "personality": "Enterprising and charismatic, skilled at making customers feel right at home.",
+      "backstory": "Kaden Brandt co-manages a home goods store in the shopping plaza, balancing store operations with family life."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_5",
+      "work_place": "city_hall",
+      "age": 37,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Middle Eastern",
+      "relationship_status": "single",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "fitness and sports",
+        "cooking and food",
+        "music and arts"
+      ],
+      "unit_num": 5,
+      "neighborhood": "coral_bay",
+      "name": "Robert Stewart",
+      "personality": "Focused and analytical, committed to transparency and civic improvement.",
+      "backstory": "Robert Stewart works as an urban planning aide at city hall, researching sustainable infrastructure projects for the island."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_6",
+      "work_place": "city_hall",
+      "age": 42,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Latino/Hispanic",
+      "relationship_status": "single",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "music and arts",
+        "crafts and DIY",
+        "travel and exploration"
+      ],
+      "unit_num": 6,
+      "neighborhood": "palm_grove",
+      "name": "Lucas Cabrera",
+      "personality": "Organized and articulate, adept at bridging communication between departments.",
+      "backstory": "Lucas Cabrera acts as a liaison for municipal services at city hall, navigating public inquiries with professionalism and tact."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_7",
+      "work_place": "medical_clinic",
+      "age": 31,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Black",
+      "relationship_status": "married to Heather Ma",
+      "political_orientation": "apolitical",
+      "hobbies": [
+        "cooking and food"
+      ],
+      "unit_num": 7,
+      "neighborhood": "lagoon_side",
+      "name": "Keith Maxwell",
+      "personality": "Calm under pressure and deeply principled, dedicated to community wellbeing.",
+      "backstory": "Keith Maxwell works as a diagnostic radiographer at the medical clinic, committed to providing top-quality diagnostic support.",
+      "partner_idx": 64
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_24",
+      "work_place": "office_floor_tech",
+      "age": 21,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Pacific Islander",
+      "relationship_status": "married to Howard Hamilton",
+      "political_orientation": "apolitical",
+      "hobbies": [
+        "reading and writing"
+      ],
+      "unit_num": 8,
+      "neighborhood": "windward",
+      "name": "Jessica Reyes",
+      "personality": "Sharp-minded and curious, with an innate knack for solving complex code issues.",
+      "backstory": "Jessica Reyes works as a junior systems administrator on the tech floor, constantly updating her technical certifications.",
+      "partner_idx": 73
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_9",
+      "work_place": "library",
+      "age": 21,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "single",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "fitness and sports",
+        "photography",
+        "community volunteering"
+      ],
+      "unit_num": 9,
+      "neighborhood": "coral_bay",
+      "name": "Brian Evans",
+      "personality": "Thoughtful and scholarly, possessing an insatiable love for research and literature.",
+      "backstory": "Brian Evans assists patrons and archives digital records at the island library, spending his free hours exploring historical texts."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_10",
+      "work_place": "shopping_plaza",
+      "age": 25,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Mixed/Multiracial",
+      "relationship_status": "married",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "dancing",
+        "music and arts"
+      ],
+      "unit_num": 10,
+      "neighborhood": "palm_grove",
+      "name": "Steve Matthews",
+      "personality": "Sociable and adaptable, gifted at building rapport with visitors and regulars alike.",
+      "backstory": "Steve Matthews serves as an assistant retail manager in the shopping plaza, working hard to establish a strong foundation for his growing family."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_11",
+      "work_place": "office_floor_tech",
+      "age": 27,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Latino/Hispanic",
+      "relationship_status": "single",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "community volunteering",
+        "dancing",
+        "travel and exploration"
+      ],
+      "unit_num": 11,
+      "neighborhood": "lagoon_side",
+      "name": "Melanie Davila",
+      "personality": "Inquisitive and quick-witted, she thrives on untangling complex technical problems.",
+      "backstory": "Melanie Davila moved to Concordia Island to launch her career as a software engineer at a burgeoning tech firm."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_12",
+      "work_place": "shopping_plaza",
+      "age": 42,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "single",
+      "political_orientation": "libertarian",
+      "hobbies": [
+        "community volunteering"
+      ],
+      "unit_num": 12,
+      "neighborhood": "windward",
+      "name": "Steven Stone",
+      "personality": "Observant and friendly, he takes genuine pride in connecting with everyday visitors.",
+      "backstory": "Steven Stone manages an electronics storefront in the island's bustling shopping plaza, a business he built through years of perseverance."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_13",
+      "work_place": "shopping_plaza",
+      "age": 44,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Pacific Islander",
+      "relationship_status": "single",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "gaming and technology",
+        "dancing"
+      ],
+      "unit_num": 13,
+      "neighborhood": "coral_bay",
+      "name": "Jeffrey Vang",
+      "personality": "Easygoing and reliable, he maintains a calm presence even during chaotic retail rushes.",
+      "backstory": "Jeffrey Vang works as an inventory coordinator for retail outlets in the plaza, ensuring shelves remain well-stocked year-round."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_14",
+      "work_place": "community_center",
+      "age": 31,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Middle Eastern",
+      "relationship_status": "married",
+      "political_orientation": "socialist",
+      "hobbies": [
+        "community volunteering",
+        "cooking and food",
+        "meditation and yoga"
+      ],
+      "unit_num": 14,
+      "neighborhood": "palm_grove",
+      "name": "Braden Maddox",
+      "personality": "Empathetic and collaborative, he is deeply invested in fostering neighborhood solidarity.",
+      "backstory": "Braden Maddox coordinates adult education programs at the community center, drawing inspiration from his family's long history of civic engagement."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_7",
+      "work_place": "office_floor_finance",
+      "age": 42,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "East Asian",
+      "relationship_status": "married to Keith Maxwell",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "board games and puzzles",
+        "cooking and food"
+      ],
+      "unit_num": 15,
+      "neighborhood": "lagoon_side",
+      "name": "Heather Ma",
+      "personality": "Meticulous and analytical, she brings a reassuring sense of order to high-stakes situations.",
+      "backstory": "Heather Ma balances corporate financial risk as a senior analyst while cherishing a stable home life with her spouse.",
+      "partner_idx": 56
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_16",
+      "work_place": "community_center",
+      "age": 36,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "East Asian",
+      "relationship_status": "single",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "dancing",
+        "photography"
+      ],
+      "unit_num": 16,
+      "neighborhood": "windward",
+      "name": "Brandon Nguyen",
+      "personality": "Energetic and patient, he has a knack for motivating people of all skill levels.",
+      "backstory": "Brandon Nguyen runs recreational sports leagues at the community center, dedicated to promoting health and wellness across the island."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_17",
+      "work_place": "community_center",
+      "age": 21,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "married",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "crafts and DIY"
+      ],
+      "unit_num": 17,
+      "neighborhood": "coral_bay",
+      "name": "Lawrence Kumar",
+      "personality": "Enthusiastic and earnest, he approaches every new responsibility with youthful ambition.",
+      "backstory": "Lawrence Kumar recently married his college sweetheart and took up an outreach assistant role at the local community center."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_18",
+      "work_place": "city_hall",
+      "age": 46,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Latino/Hispanic",
+      "relationship_status": "single",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "community volunteering",
+        "fishing and outdoors"
+      ],
+      "unit_num": 18,
+      "neighborhood": "palm_grove",
+      "name": "Landon Torres",
+      "personality": "Pragmatic and diplomatic, he excels at navigating bureaucratic challenges with quiet confidence.",
+      "backstory": "Landon Torres oversees municipal licensing at city hall, where his dedication ensures island businesses run smoothly."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_19",
+      "work_place": "school",
+      "age": 60,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "married to Mary Vang",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "community volunteering"
+      ],
+      "unit_num": 19,
+      "neighborhood": "lagoon_side",
+      "name": "Richard Carter",
+      "personality": "Wise and encouraging, he is a natural mentor who commands respect without raising his voice.",
+      "backstory": "Richard Carter has taught high school science on Concordia Island for decades, earning the gratitude of generations of students.",
+      "partner_idx": 72
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_20",
+      "work_place": "medical_clinic",
+      "age": 35,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "single",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "music and arts",
+        "cooking and food"
+      ],
+      "unit_num": 20,
+      "neighborhood": "windward",
+      "name": "Jason Daniel",
+      "personality": "Compassionate and focused, he delivers calm reassurance to patients in distress.",
+      "backstory": "Jason Daniel works as a physician assistant in the medical clinic, continually refining his clinical skills to serve the islanders."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_21",
+      "work_place": "community_center",
+      "age": 25,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "White",
+      "relationship_status": "single",
+      "political_orientation": "apolitical",
+      "hobbies": [
+        "music and arts",
+        "reading and writing"
+      ],
+      "unit_num": 21,
+      "neighborhood": "coral_bay",
+      "name": "Henry Campbell",
+      "personality": "Charismatic and adaptable, he connects effortlessly with youth from diverse walks of life.",
+      "backstory": "Henry Campbell organizes after-school teen initiatives at the community center, motivated to provide young people with creative outlets."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_22",
+      "work_place": "medical_clinic",
+      "age": 31,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "White",
+      "relationship_status": "married",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "fishing and outdoors",
+        "reading and writing",
+        "music and arts"
+      ],
+      "unit_num": 22,
+      "neighborhood": "palm_grove",
+      "name": "Marc Miller",
+      "personality": "Thoughtful and methodical, he pairs technical expertise with genuine bedside warmth.",
+      "backstory": "Marc Miller serves as a specialized radiology technician at the local medical clinic while sharing a quiet home life with his husband."
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_19",
+      "work_place": "office_floor_creative",
+      "age": 53,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "East Asian",
+      "relationship_status": "married to Richard Carter",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "fishing and outdoors",
+        "religious activities"
+      ],
+      "unit_num": 23,
+      "neighborhood": "lagoon_side",
+      "name": "Mary Vang",
+      "personality": "Imaginative and discerning, she has an impeccable eye for aesthetic harmony and visual flow.",
+      "backstory": "Mary Vang leads a talented team of graphic designers in the creative district, transforming local branding campaigns.",
+      "partner_idx": 68
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_24",
+      "work_place": "city_hall",
+      "age": 51,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Black",
+      "relationship_status": "married to Jessica Reyes",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "reading and writing",
+        "gaming and technology"
+      ],
+      "unit_num": 24,
+      "neighborhood": "windward",
+      "name": "Howard Hamilton",
+      "personality": "Principled and dignified, he is deeply committed to ethical public governance.",
+      "backstory": "Howard Hamilton has dedicated over twenty years to city hall as an urban planning advisor, shaping Concordia Island's sustainable growth.",
+      "partner_idx": 57
+    },
+    {
+      "economic_class": "middle",
+      "home_place": "coral_village_unit_25",
+      "work_place": "community_center",
+      "age": 38,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Indigenous",
+      "relationship_status": "married",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "fishing and outdoors",
+        "board games and puzzles"
+      ],
+      "unit_num": 25,
+      "neighborhood": "coral_bay",
+      "name": "David Kirk",
+      "personality": "Grounded and generous, he brings traditional communal values into modern community spaces.",
+      "backstory": "David Kirk manages facility operations and indigenous cultural workshops at the community center alongside his family commitments."
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_1",
+      "work_place": "city_hall",
+      "age": 60,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "married",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "religious activities"
+      ],
+      "unit_num": 1,
+      "neighborhood": "leeward_hills",
+      "name": "Gilbert Chan",
+      "personality": "Astute and polished, he maneuvers civic policies with experienced finesse and poise.",
+      "backstory": "Gilbert Chan serves as a senior administrative director at city hall, advising municipal leaders on long-term capital investments."
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_2",
+      "work_place": "office_floor_tech",
+      "age": 51,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Latino/Hispanic",
+      "relationship_status": "single",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "fishing and outdoors",
+        "board games and puzzles"
+      ],
+      "unit_num": 2,
+      "neighborhood": "banyan_heights",
+      "name": "Benjamin Galvan",
+      "personality": "Driven and innovative, he possesses an relentless curiosity for emerging technologies.",
+      "backstory": "Benjamin Galvan spearheads cloud architecture projects for a major tech company after climbing the industry ranks through self-taught skill."
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_3",
+      "work_place": "office_floor_creative",
+      "age": 50,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Pacific Islander",
+      "relationship_status": "married",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "board games and puzzles",
+        "reading and writing"
+      ],
+      "unit_num": 3,
+      "neighborhood": "coral_bay",
+      "name": "Enrique Ramos",
+      "personality": "Expressive and visionary, he inspires collaborators to push beyond conventional artistic boundaries.",
+      "backstory": "Enrique Ramos directs a prominent creative agency, using his Pacific Islander heritage to enrich modern multimedia storytelling."
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_6",
+      "work_place": "office_floor_tech",
+      "age": 24,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "White",
+      "relationship_status": "married to Glenn Boyer",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "cooking and food",
+        "community volunteering",
+        "fishing and outdoors"
+      ],
+      "unit_num": 4,
+      "neighborhood": "coral_bay",
+      "name": "Mackenzie Brennan",
+      "personality": "Sharp and articulate, she commands respect through exceptional technical prowess and quick decision-making.",
+      "backstory": "Mackenzie Brennan quickly rose to become a lead systems architect at an island tech enterprise, balancing her fast-paced career with married life.",
+      "partner_idx": 80
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_5",
+      "work_place": "school",
+      "age": 30,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Indigenous",
+      "relationship_status": "married",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "gaming and technology",
+        "religious activities"
+      ],
+      "unit_num": 5,
+      "neighborhood": "banyan_heights",
+      "name": "Richard Barr",
+      "personality": "Reflective and inspiring, he challenges students to think critically about history and identity.",
+      "backstory": "Richard Barr serves as a department head and educator at an elite preparatory school, advocating for inclusive indigenous curricula."
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_6",
+      "work_place": "office_floor_creative",
+      "age": 35,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Middle Eastern",
+      "relationship_status": "married to Mackenzie Brennan",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "collecting and antiques"
+      ],
+      "unit_num": 6,
+      "neighborhood": "coral_bay",
+      "name": "Glenn Boyer",
+      "personality": "Imaginative and articulate, thrives on turning abstract concepts into vivid visual narratives.",
+      "backstory": "After years of honing his craft at major advertising agencies, Glenn Boyer settled on Concordia Island to lead an independent creative studio while raising a family with his wife.",
+      "partner_idx": 78
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_7",
+      "work_place": "school",
+      "age": 34,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Pacific Islander",
+      "relationship_status": "single",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "collecting and antiques"
+      ],
+      "unit_num": 7,
+      "neighborhood": "leeward_hills",
+      "name": "Jonathan Medrano",
+      "personality": "Patient and enthusiastic, always finding innovative ways to engage his students.",
+      "backstory": "Jonathan Medrano relocated to Concordia Island to teach secondary history, drawing on his cultural heritage to build an inclusive curriculum."
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_8",
+      "work_place": "city_hall",
+      "age": 44,
+      "gender": "woman",
+      "sexual_orientation": "homosexual",
+      "ethnicity": "White",
+      "relationship_status": "single",
+      "political_orientation": "libertarian",
+      "hobbies": [
+        "religious activities",
+        "fitness and sports"
+      ],
+      "unit_num": 8,
+      "neighborhood": "banyan_heights",
+      "name": "Joanna Carter",
+      "personality": "Pragmatic and determined, known for cutting through red tape with a sharp wit.",
+      "backstory": "Joanna Carter has spent over a decade in public administration, currently managing municipal zoning projects for Concordia Island's City Hall."
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_9",
+      "work_place": "city_hall",
+      "age": 50,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Indigenous",
+      "relationship_status": "married",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "crafts and DIY"
+      ],
+      "unit_num": 9,
+      "neighborhood": "coral_bay",
+      "name": "Kent Houston",
+      "personality": "Diplomatic and steady, respected by colleagues for his calm mediation skills.",
+      "backstory": "Kent Houston serves as a senior community liaison at City Hall, bridging tribal advocacy initiatives with local island governance alongside his supportive spouse."
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_12",
+      "work_place": "office_floor_tech",
+      "age": 44,
+      "gender": "man",
+      "sexual_orientation": "homosexual",
+      "ethnicity": "Indigenous",
+      "relationship_status": "married to Roland Mendoza",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "travel and exploration",
+        "gaming and technology",
+        "gardening and nature"
+      ],
+      "unit_num": 10,
+      "neighborhood": "coral_bay",
+      "name": "Ethan Baker",
+      "personality": "Analytical and introspective, passionate about digital infrastructure and user privacy.",
+      "backstory": "Ethan Baker leads a systems architecture team for an island tech consultancy, sharing a peaceful suburban home with his husband.",
+      "partner_idx": 86
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_11",
+      "work_place": "office_floor_finance",
+      "age": 51,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Black",
+      "relationship_status": "single",
+      "political_orientation": "apolitical",
+      "hobbies": [
+        "board games and puzzles"
+      ],
+      "unit_num": 11,
+      "neighborhood": "banyan_heights",
+      "name": "Jennifer Thomas",
+      "personality": "Astute and disciplined, maintaining an impeccable eye for fiscal details and risk management.",
+      "backstory": "Jennifer Thomas built an accomplished career as a senior financial analyst before taking charge of an island-based investment portfolio."
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_12",
+      "work_place": "school",
+      "age": 61,
+      "gender": "man",
+      "sexual_orientation": "homosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "married to Ethan Baker",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "dancing",
+        "meditation and yoga"
+      ],
+      "unit_num": 12,
+      "neighborhood": "coral_bay",
+      "name": "Roland Mendoza",
+      "personality": "Warm-hearted and scholarly, deeply invested in mentorship and lifelong learning.",
+      "backstory": "With four decades in education, Roland Mendoza serves as an experienced high school administrator, enjoying island life with his longtime husband.",
+      "partner_idx": 84
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_13",
+      "work_place": "office_floor_finance",
+      "age": 39,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Pacific Islander",
+      "relationship_status": "married",
+      "political_orientation": "socialist",
+      "hobbies": [
+        "gardening and nature",
+        "reading and writing",
+        "meditation and yoga"
+      ],
+      "unit_num": 13,
+      "neighborhood": "leeward_hills",
+      "name": "Mohammed Chan",
+      "personality": "Calculated and affable, skilled at forging long-term business partnerships.",
+      "backstory": "Mohammed Chan manages commercial lending strategies for an international firm, balancing rigorous corporate hours with a devoted family life."
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_14",
+      "work_place": "office_floor_tech",
+      "age": 48,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "single",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "dancing",
+        "gardening and nature"
+      ],
+      "unit_num": 14,
+      "neighborhood": "banyan_heights",
+      "name": "Kayden Patel",
+      "personality": "Curious and methodical, constantly exploring modern frameworks and automated tools.",
+      "backstory": "Kayden Patel works as a lead software engineer on Concordia Island, dedicating his free time to open-source coding projects."
+    },
+    {
+      "economic_class": "upper_middle",
+      "home_place": "palm_heights_unit_15",
+      "work_place": "school",
+      "age": 21,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Middle Eastern",
+      "relationship_status": "married",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "board games and puzzles",
+        "collecting and antiques"
+      ],
+      "unit_num": 15,
+      "neighborhood": "coral_bay",
+      "name": "David Hayes",
+      "personality": "Energetic and earnest, eager to make a lasting difference in the lives of youth.",
+      "backstory": "David married, David Hayes recently accepted an administrative role at the island's primary academy while finishing his master's credentials."
+    },
+    {
+      "economic_class": "upper",
+      "home_place": "ocean_view_estates_unit_7",
+      "work_place": "office_floor_finance",
+      "age": 73,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Pacific Islander",
+      "relationship_status": "married to Sarah Graham",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "social media and content creation",
+        "meditation and yoga"
+      ],
+      "unit_num": 1,
+      "neighborhood": "reef_point",
+      "name": "Adrian Chan",
+      "personality": "Distinguished and contemplative, holding decades of market wisdom and quiet authority.",
+      "backstory": "Adrian Chan remains a senior wealth consultant on the island, having accumulated significant fortunes and influence throughout his extensive career.",
+      "partner_idx": 96
+    },
+    {
+      "economic_class": "upper",
+      "home_place": "ocean_view_estates_unit_2",
+      "work_place": "restaurant",
+      "age": 25,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Latino/Hispanic",
+      "relationship_status": "single",
+      "political_orientation": "apolitical",
+      "hobbies": [
+        "meditation and yoga"
+      ],
+      "unit_num": 2,
+      "neighborhood": "banyan_heights",
+      "name": "Emma Figueroa",
+      "personality": "Chic and ambitious, possessing a sharp eye for hospitality trends and culinary branding.",
+      "backstory": "Emma by family enterprise, Emma Figueroa launched an upscale beachfront bistro that quickly became one of the island's premier dining destinations."
+    },
+    {
+      "economic_class": "upper",
+      "home_place": "ocean_view_estates_unit_3",
+      "work_place": "restaurant",
+      "age": 60,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Black",
+      "relationship_status": "single",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "religious activities"
+      ],
+      "unit_num": 3,
+      "neighborhood": "reef_point",
+      "name": "Caleb Harvey",
+      "personality": "Charismatic and exacting, devoted to culinary perfection and exceptional service.",
+      "backstory": "Caleb Harvey built a renowned restaurant group from the ground up, now overseeing several high-end dining establishments across the island."
+    },
+    {
+      "economic_class": "upper",
+      "home_place": "ocean_view_estates_unit_4",
+      "work_place": "restaurant",
+      "age": 47,
+      "gender": "woman",
+      "sexual_orientation": "bisexual",
+      "ethnicity": "Black",
+      "relationship_status": "single",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "collecting and antiques",
+        "social media and content creation"
+      ],
+      "unit_num": 4,
+      "neighborhood": "banyan_heights",
+      "name": "Jacqueline Williams",
+      "personality": "Dynamic and intuitive, seamlessly blending culinary innovation with warm hospitality.",
+      "backstory": "Jacqueline Williams owns and operates a Michelin-caliber restaurant on the island's coast, celebrated for her modern fusion menus."
+    },
+    {
+      "economic_class": "upper",
+      "home_place": "ocean_view_estates_unit_5",
+      "work_place": "medical_clinic",
+      "age": 36,
+      "gender": "woman",
+      "sexual_orientation": "homosexual",
+      "ethnicity": "Pacific Islander",
+      "relationship_status": "single",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "fitness and sports",
+        "reading and writing"
+      ],
+      "unit_num": 5,
+      "neighborhood": "reef_point",
+      "name": "Catherine Truong",
+      "personality": "Focused and empathetic, providing calm assurance in high-pressure medical environments.",
+      "backstory": "Catherine Truong works as a specialized surgeon at Concordia Island's top clinic, prioritizing preventative medicine and clinical excellence."
+    },
+    {
+      "economic_class": "upper",
+      "home_place": "ocean_view_estates_unit_6",
+      "work_place": "office_floor_tech",
+      "age": 31,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "single",
+      "political_orientation": "conservative",
+      "hobbies": [
+        "music and arts",
+        "meditation and yoga"
+      ],
+      "unit_num": 6,
+      "neighborhood": "banyan_heights",
+      "name": "Eric Gardner",
+      "personality": "Driven and forward-thinking, always scanning the horizon for the next disruptive technology.",
+      "backstory": "Eric Gardner founded a successful cybersecurity startup that brought him substantial wealth and high standing within the island's tech community."
+    },
+    {
+      "economic_class": "upper",
+      "home_place": "ocean_view_estates_unit_7",
+      "work_place": "medical_clinic",
+      "age": 32,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "White",
+      "relationship_status": "married to Adrian Chan",
+      "political_orientation": "moderate",
+      "hobbies": [
+        "gardening and nature",
+        "travel and exploration"
+      ],
+      "unit_num": 7,
+      "neighborhood": "reef_point",
+      "name": "Sarah Graham",
+      "personality": "Compassionate and composed, admired for her gentle bedside manner and diagnostic precision.",
+      "backstory": "Sarah Graham operates a thriving private pediatric practice on Concordia Island, balancing her medical duties with home life alongside her husband.",
+      "partner_idx": 90
+    },
+    {
+      "economic_class": "elite",
+      "home_place": "paradise_point_unit_1",
+      "work_place": "office_floor_finance",
+      "age": 56,
+      "gender": "woman",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "Latino/Hispanic",
+      "relationship_status": "single",
+      "political_orientation": "liberal",
+      "hobbies": [
+        "social media and content creation",
+        "travel and exploration",
+        "dancing"
+      ],
+      "unit_num": 1,
+      "neighborhood": "lighthouse_point",
+      "name": "Raquel Alvarado",
+      "personality": "Shrewd and commanding, feared and respected across boardrooms for her financial acumen.",
+      "backstory": "Raquel Alvarado directs an elite private equity firm on the island, controlling substantial regional assets and shaping municipal investment policy."
+    },
+    {
+      "economic_class": "elite",
+      "home_place": "paradise_point_unit_2",
+      "work_place": "city_hall",
+      "age": 55,
+      "gender": "man",
+      "sexual_orientation": "heterosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "single",
+      "political_orientation": "progressive",
+      "hobbies": [
+        "fishing and outdoors",
+        "gaming and technology"
+      ],
+      "unit_num": 2,
+      "neighborhood": "lighthouse_point",
+      "name": "Michael Alvarez",
+      "personality": "Polished and strategically minded, navigating municipal politics with effortless poise.",
+      "backstory": "Michael Alvarez acts as a prominent policy advisor at City Hall, leveraging decades of influential public service connections."
+    },
+    {
+      "economic_class": "elite",
+      "home_place": "paradise_point_unit_3",
+      "work_place": "city_hall",
+      "age": 46,
+      "gender": "man",
+      "sexual_orientation": "homosexual",
+      "ethnicity": "South Asian",
+      "relationship_status": "married",
+      "political_orientation": "apolitical",
+      "hobbies": [
+        "community volunteering",
+        "board games and puzzles",
+        "religious activities"
+      ],
+      "unit_num": 3,
+      "neighborhood": "lighthouse_point",
+      "name": "Albert Wong",
+      "personality": "Urbane and principled, dedicated to civic philanthropy and sustainable development.",
+      "backstory": "Albert Wong serves as a high-ranking municipal commissioner, residing in Concordia Island's executive district with his husband."
+    }
+  ]
+}
