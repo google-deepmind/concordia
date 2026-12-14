@@ -511,7 +511,7 @@ def test_cli_log_exports_and_local_load_are_explicit(tmp_path):
   ):
     result = concordia_session.friendly(args)
     assert result['output'] == str(args.output)
-    assert 'Alice' in args.output.read_text()
+    assert 'Alice' in args.output.read_text(encoding='utf-8')
     original = server.get_project()['document']
     imported = json.loads(json.dumps(original))
     imported['premise'] = 'An imported local draft'
@@ -1023,10 +1023,10 @@ def test_interactive_log_files_and_watch_interrupt(tmp_path, capsys):
     return request(req, **kwargs)
 
   lines = [
-      f'log export --source current --output {target}',
-      f'log import {target}',
+      f'log export --source current --output {shlex.quote(str(target))}',
+      f'log import {shlex.quote(str(target))}',
       'log overview --source imported',
-      f'log bundle --source imported --output {bundle}',
+      f'log bundle --source imported --output {shlex.quote(str(bundle))}',
       'watch',
       'state',
       'exit',
@@ -1049,7 +1049,7 @@ def test_interactive_log_files_and_watch_interrupt(tmp_path, capsys):
     )
   assert len(streams) == 1
   assert json.loads(target.read_text())
-  assert '<html' in bundle.read_text().lower()
+  assert '<html' in bundle.read_text(encoding='utf-8').lower()
   assert 'Error:' not in capsys.readouterr().out
 
 
@@ -1073,7 +1073,7 @@ def test_interactive_stale_dirty_and_file_errors_recover(tmp_path, capsys):
       document['premise'] = 'Other client change'
       server.replace_project(json.dumps(document), 0)
     if line.startswith('export'):
-      return f'export {export}'
+      return f'export {shlex.quote(str(export))}'
     return line
 
   with (
