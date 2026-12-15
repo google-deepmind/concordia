@@ -261,7 +261,7 @@ class Simultaneous(engine_lib.Engine):
     if premise:
       premise = f'{EVENT_TAG} {premise}'
       game_master.observe(premise)
-    while not self.terminate(game_master, verbose) and steps < max_steps:
+    while steps < max_steps and not self.terminate(game_master, verbose):
       if step_controller is not None:
         if not step_controller.wait_for_step_permission():
           break

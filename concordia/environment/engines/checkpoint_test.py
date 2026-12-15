@@ -45,8 +45,12 @@ class CheckpointTest(parameterized.TestCase):
         for step in range(1, 4)
     )
 
+    termination_checks = 0
+
     def game_master_act(action_spec: entity_lib.ActionSpec) -> str:
+      nonlocal termination_checks
       if action_spec.output_type == entity_lib.OutputType.TERMINATE:
+        termination_checks += 1
         return entity_lib.BINARY_OPTIONS['negative']
       if action_spec.output_type == entity_lib.OutputType.NEXT_ACTING:
         return player.name
@@ -79,6 +83,7 @@ class CheckpointTest(parameterized.TestCase):
     )
 
     self.assertEqual(completed_steps, [1, 2, 3])
+    self.assertEqual(termination_checks, 3)
     self.assertEqual(
         checkpoints,
         [
@@ -90,6 +95,22 @@ class CheckpointTest(parameterized.TestCase):
             for step in range(1, 4)
         ],
     )
+
+  @parameterized.parameters(sequential.Sequential, simultaneous.Simultaneous)
+  def test_zero_step_budget_does_not_query_game_master(
+      self, engine_type: type[engine_lib.Engine]
+  ):
+    game_master = mock.create_autospec(entity_lib.Entity, instance=True)
+    game_master.name = 'GM'
+    engine_type().run_loop(
+        game_masters=[game_master],
+        entities=[],
+        premise='',
+        max_steps=0,
+        verbose=False,
+        log=None,
+    )
+    game_master.act.assert_not_called()
 
 
 if __name__ == '__main__':
