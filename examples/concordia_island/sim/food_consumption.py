@@ -44,6 +44,55 @@ DAY_NAMES = [
 ]
 
 
+def narrator_economy_facts(
+    agent: str,
+    profiles: Mapping[str, economic_profile.AgentEconomicProfile],
+    world_state: Any | None = None,
+) -> str:
+  """Returns an agent's pantry, daily food need, and checking balance.
+
+  Injected into the daytime Game Master narration prompt so the narrator does
+  not invent food at home or money that the economy does not record.
+
+  Args:
+    agent: Agent name.
+    profiles: Economic profiles by agent name. Their balances are used when
+      `world_state` is None or does not have a row yet for `agent`.
+    world_state: Optional shared world state with `get_inventory` /
+      `get_wallet` methods.
+
+  Returns:
+    A concise economy-facts string, or '' if `agent` has no economic profile.
+  """
+  profile = profiles.get(agent)
+  if profile is None:
+    return ""
+  food_units = profile.food_balance
+  checking = profile.liquid_balance
+  if world_state is not None:
+    inventory = world_state.get_inventory(agent)
+    if "food_units" in inventory:
+      food_units = inventory["food_units"]
+    wallet = world_state.get_wallet(agent)
+    if wallet is not None:
+      checking = wallet
+  return (
+      f"{agent}'s household currently has {food_units} food units at home"
+      f" and eats {profile.daily_food_needed} units a day. {agent}'s checking"
+      f" account balance is ${checking:.2f}."
+  )
+
+
+def narrator_economy_rule(agent: str) -> str:
+  """Returns the narration consistency rule paired with economy facts."""
+  return (
+      "Keep the narration consistent with the economy facts: do not describe"
+      f" food or other possessions at {agent}'s home, or money, that the facts"
+      f" do not account for, apart from anything {agent} buys today."
+      f" {agent} cannot spend more than the checking account balance."
+  )
+
+
 def _get_datetime_from_clock(clock: Any) -> datetime.datetime | None:
   """Safely extract the current simulated datetime from either clock type."""
   if clock is None:

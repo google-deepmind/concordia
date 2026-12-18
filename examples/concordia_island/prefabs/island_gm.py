@@ -22,7 +22,7 @@ Supports async conversations via AsyncConversation* components when used
 with the asynchronous.Asynchronous engine.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 import dataclasses
 import datetime
 import re
@@ -399,6 +399,11 @@ class IslandEventResolution(
       terminate_boring: bool = True,
       pre_act_label: str = "\nEvent Resolution",
       enable_conversation_shards: bool = False,
+      economic_profiles: (
+          Mapping[str, economic_profile.AgentEconomicProfile] | None
+      ) = None,
+      world_state: Any = None,
+      economy_facts: bool = False,
   ):
     super().__init__()
     self._model = model
@@ -415,6 +420,9 @@ class IslandEventResolution(
     self._terminate_boring = terminate_boring
     self._pre_act_label = pre_act_label
     self._enable_conversation_shards = enable_conversation_shards
+    self._economic_profiles = economic_profiles or {}
+    self._world_state = world_state
+    self._economy_facts = economy_facts
     self._active_entity_name = None
     self._putative_action = None
     self._pending_events: dict[str, str] = {}
@@ -773,6 +781,13 @@ class IslandEventResolution(
       prompt.statement(f"{agent} is at {location}.")
     if recent_events:
       prompt.statement(f"Recent events at {location}:\n{recent_events}")
+    if self._economy_facts and agent in self._economic_profiles:
+      economy = food_consumption.narrator_economy_facts(
+          agent, self._economic_profiles, self._world_state
+      )
+      if economy:
+        prompt.statement(f"Economy facts: {economy}")
+        prompt.statement(food_consumption.narrator_economy_rule(agent))
     prompt.statement(
         f"{agent} attempted the following action: {putative_action}"
     )
@@ -2027,6 +2042,10 @@ class IslandGameMaster(prefab_lib.Prefab):
       # each meal (components run pre_act in parallel; order is not guaranteed).
       components_of_game_master["fiscal_scheduler"] = fiscal_scheduler_comp
       components_of_game_master["food_consumption"] = food_consumption_comp
+      if self.params.get("narrator_economy_facts", True):
+        event_resolution._economic_profiles = economic_profiles  # pylint: disable=protected-access
+        event_resolution._world_state = world_state_obj  # pylint: disable=protected-access
+        event_resolution._economy_facts = True  # pylint: disable=protected-access
 
     if extra_components:
       components_of_game_master.update(extra_components)
