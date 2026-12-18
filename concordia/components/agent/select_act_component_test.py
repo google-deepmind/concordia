@@ -203,6 +203,54 @@ class SelectActComponentTest(parameterized.TestCase):
     self.assertEqual(result, '1.5')
     self.assertFalse(self._prompt(model).endswith('Alice '))
 
+  def test_choice_call_to_action_names_the_entity(self):
+    model = _make_model(choice=0)
+    component = self._make_component(model)
+
+    component.get_action_attempt(
+        contexts={'Selected': 'ctx'},
+        action_spec=entity_lib.choice_action_spec(
+            call_to_action='Which colour does {name} pick?',
+            options=('red', 'green'),
+        ),
+    )
+
+    prompt = self._prompt(model, method='sample_choice')
+    self.assertIn('Which colour does Alice pick?', prompt)
+    self.assertNotIn('{name}', prompt)
+
+  def test_float_call_to_action_names_the_entity(self):
+    model = _make_model(text='2')
+    component = self._make_component(model)
+
+    component.get_action_attempt(
+        contexts={'Selected': 'ctx'},
+        action_spec=entity_lib.float_action_spec(
+            call_to_action='How many apples does {name} eat?'
+        ),
+    )
+
+    prompt = self._prompt(model)
+    self.assertIn('How many apples does Alice eat?', prompt)
+    self.assertNotIn('{name}', prompt)
+
+  def test_logged_prompt_holds_the_context_and_question(self):
+    component = self._make_component(_make_model(text='waves.'))
+
+    component.get_action_attempt(
+        contexts={'Selected': 'The chosen context.'},
+        action_spec=entity_lib.free_action_spec(
+            call_to_action='What does {name} do?'
+        ),
+    )
+
+    logged_prompt = self.log[-1]['Prompt']
+    self.assertIsInstance(logged_prompt, list)
+    self.assertIn('The chosen context.', logged_prompt)
+    self.assertTrue(
+        any('What does Alice do?' in line for line in logged_prompt)
+    )
+
   def test_unsupported_output_type_raises(self):
     component = self._make_component(_make_model())
 
