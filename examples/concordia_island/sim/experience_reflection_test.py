@@ -533,29 +533,29 @@ class ExperienceReflectionNoImputationTest(absltest.TestCase):
 
 class BigFiveTaskTest(absltest.TestCase):
 
-  def test_default_is_bfi10(self):
+  def test_default_is_bfi2(self):
     tasks = er_lib.default_tasks(ticks_per_day=8)
     names = [t.name for t in tasks]
-    self.assertIn('bfi10', names)
-    self.assertNotIn('bfi2', names)
-    bfi = tasks[names.index('bfi10')]
-    self.assertLen(bfi.items, 10)
+    self.assertIn('bfi2', names)
+    self.assertNotIn('bfi10', names)
+    bfi = tasks[names.index('bfi2')]
+    self.assertLen(bfi.items, 60)
     self.assertCountEqual(
         {item.dimension for item in bfi.items},
         {
             'extraversion',
             'agreeableness',
             'conscientiousness',
-            'neuroticism',
-            'openness',
+            'negative_emotionality',
+            'open_mindedness',
         },
     )
 
-  def test_bfi2_option(self):
-    names = [t.name for t in er_lib.default_tasks(8, big_five='bfi2')]
-    self.assertIn('bfi2', names)
-    self.assertNotIn('bfi10', names)
-    self.assertLen(er_lib.big_five_task('bfi2').items, 60)
+  def test_bfi10_option(self):
+    names = [t.name for t in er_lib.default_tasks(8, big_five='bfi10')]
+    self.assertIn('bfi10', names)
+    self.assertNotIn('bfi2', names)
+    self.assertLen(er_lib.big_five_task('bfi10').items, 10)
 
   def test_unknown_version_raises(self):
     with self.assertRaises(ValueError):

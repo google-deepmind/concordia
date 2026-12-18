@@ -20,8 +20,8 @@ multiple measurement tasks at configurable frequencies:
   - ESM Monologue: 1-2 sentence in-character emotional self-report (every tick)
   - ESM Affect Lexicon: 18-item affect scoring, 0-6 scale (every tick)
   - Journal Reflection: open-ended end-of-day reflection (daily)
-  - BFI-10: 10-item Big Five Inventory, 1-5 Likert (daily; or the 60-item
-    BFI-2 with big_five='bfi2')
+  - BFI-2: 60-item Big Five Inventory-2, 1-5 Likert (daily default; or the
+    10-item BFI-10 with big_five='bfi10')
   - SWLS: Satisfaction With Life Scale, 5 items, 1-7 Likert (daily)
   - GHQ-12: General Health Questionnaire, 12 items (daily)
   - MEMS Nightly: 15-item meaning scale, 1-7 Likert (daily), plus open-ended
@@ -233,12 +233,12 @@ def esm_affect_task(frequency: int = 1) -> LikertBatteryTask:
   )
 
 
-# --- BFI-10 (daily, 10 items, 1-5 scale) -- the default ---
+# --- BFI-10 (daily, 10 items, 1-5 scale) -- optional short form ---
 # 10-item Big Five Inventory (Rammstedt & John, 2007): two items per trait
 # (extraversion, agreeableness, conscientiousness, neuroticism, openness).
-# This is the battery used for the paper's psychometric figures; results are
-# logged under the task name 'bfi10'. Pass big_five='bfi2' to default_tasks()
-# (run.py --big_five=bfi2) for the 60-item BFI-2 below instead.
+# Logged under the task name 'bfi10'. Pass big_five='bfi10' to default_tasks()
+# (run.py --big_five=bfi10) for this shorter battery; 'bfi2' (60-item BFI-2
+# below, used for the paper's psychometric results) is the default.
 BFI10_ITEMS = (
     LikertItem('is reserved', 'extraversion', reverse_scored=True),
     LikertItem('is generally trusting', 'agreeableness'),
@@ -282,7 +282,7 @@ def bfi10_task(frequency: int = 8) -> LikertBatteryTask:
   )
 
 
-# --- BFI-2 (daily, 60 items, 1-5 scale) -- optional ---
+# --- BFI-2 (daily, 60 items, 1-5 scale) -- default ---
 # Big Five Inventory-2 (Soto & John, 2017): 60 items, 12 per domain
 # (extraversion, agreeableness, conscientiousness, negative_emotionality,
 # open_mindedness). Logged under the task name 'bfi2'. The recorded job_loss/
@@ -738,13 +738,13 @@ def ghq12_task(frequency: int = 8) -> MultipleChoiceTask:
   )
 
 
-BIG_FIVE_VERSIONS = ('bfi10', 'bfi2')
+BIG_FIVE_VERSIONS = ('bfi2', 'bfi10')
 
 
 def big_five_task(
-    big_five: str = 'bfi10', frequency: int = 8
+    big_five: str = 'bfi2', frequency: int = 8
 ) -> LikertBatteryTask:
-  """Returns the Big Five battery: 'bfi10' (default) or 'bfi2'."""
+  """Returns the Big Five battery: 'bfi2' (default) or 'bfi10'."""
   if big_five == 'bfi10':
     return bfi10_task(frequency=frequency)
   if big_five == 'bfi2':
@@ -755,7 +755,7 @@ def big_five_task(
 
 
 def default_tasks(
-    ticks_per_day: int = 8, big_five: str = 'bfi10'
+    ticks_per_day: int = 8, big_five: str = 'bfi2'
 ) -> list[MeasurementTask]:
   """Default measurement config: ESM every tick, nightly batteries."""
   return [

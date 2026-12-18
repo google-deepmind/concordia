@@ -255,11 +255,11 @@ _EXPERIENCE_SAMPLING = flags.DEFINE_boolean(
 )
 _BIG_FIVE = flags.DEFINE_enum(
     "big_five",
-    "bfi10",
-    ["bfi10", "bfi2"],
-    "Big Five battery for --experience_sampling: the 10-item BFI-10 used for"
-    " the paper's figures (logged as 'bfi10') or the 60-item BFI-2 (logged as"
-    " 'bfi2').",
+    "bfi2",
+    ["bfi2", "bfi10"],
+    "Big Five battery for --experience_sampling: 'bfi2' (60-item BFI-2 used"
+    " for the paper's psychometric results, default, logged as 'bfi2') or"
+    " 'bfi10' (10-item BFI-10 short form, logged as 'bfi10').",
 )
 _REMOVE_TRAITS_FROM_MEMORY = flags.DEFINE_bool(
     "remove_traits_from_memory",
@@ -364,7 +364,7 @@ class ExperimentConfig(NamedTuple):
   convo_agent: bool = False
   agent_prefab: str = "entity"
   experience_sampling: bool = True
-  big_five: str = "bfi10"
+  big_five: str = "bfi2"
   remove_traits_from_memory: bool = True
   event_config: str = ""
   laid_off_agents: str = ""
