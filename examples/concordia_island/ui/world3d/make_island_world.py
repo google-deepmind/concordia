@@ -781,7 +781,7 @@ class _Occupancy:
       self.mark_rect(x, z, 2 * r, 2 * r, 0.0, 0.0)
 
   def cell_fraction(self) -> np.ndarray:
-    g = self.grid.reshape(_H, self.RES, _W, self.RES)
+    g = self.grid.reshape((_H, self.RES, _W, self.RES))
     return g.mean(axis=(1, 3))
 
 
