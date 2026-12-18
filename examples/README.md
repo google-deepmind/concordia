@@ -118,6 +118,12 @@ add a row to the relevant table below as part of your pull request.
 :                                                                   : director, and a  :                                                :
 :                                                                   : browser UI.      :                                                :
 
+## Decision models
+
+| Example | What it shows | Run |
+| --- | --- | --- |
+| [decision_model_questionnaire](decision_model_questionnaire/) | Administer the public-domain IPIP 50-item Big-Five markers to a persona with a Gemini decision model: a calibrated distribution over the Likert scale for every item, plus scale scores. | `python -m examples.decision_model_questionnaire.run` (needs `GEMINI_API_KEY`) |
+
 ## Games
 
 All games share one runner, `python -m examples.games.run --game=<name>
