@@ -67,6 +67,13 @@ _IMAGE_GENERATION_PROMPT = (
 )
 
 
+def _validate_image_mode(image_mode: object) -> None:
+  if image_mode not in _IMAGE_MODES:
+    raise ValueError(
+        f'Invalid image_mode: {image_mode!r}. Must be one of {_IMAGE_MODES}.'
+    )
+
+
 def _extract_images(text: str) -> list[dict[str, str]]:
   images = []
   for match in _IMAGE_PATTERN.finditer(text):
@@ -109,10 +116,7 @@ class ImageTextActComponent(
       ordering_question: str = DEFAULT_ORDERING_QUESTION,
   ):
     super().__init__()
-    if image_mode not in _IMAGE_MODES:
-      raise ValueError(
-          f'Invalid image_mode: {image_mode!r}. Must be one of {_IMAGE_MODES}.'
-      )
+    _validate_image_mode(image_mode)
     self._model = model
     self._image_model = image_model
     self._image_mode = image_mode
@@ -315,4 +319,6 @@ class ImageTextActComponent(
     if 'randomize_choices' in state:
       self._randomize_choices = state['randomize_choices']  # pyrefly: ignore[bad-assignment]
     if 'image_mode' in state:
-      self._image_mode = state['image_mode']  # pyrefly: ignore[bad-assignment]
+      image_mode = state['image_mode']
+      _validate_image_mode(image_mode)
+      self._image_mode = image_mode  # pyrefly: ignore[bad-assignment]
