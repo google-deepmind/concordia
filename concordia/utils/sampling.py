@@ -34,8 +34,8 @@ def extract_choice_response(sample: str) -> str | None:
   if len(sample) == 1:
     # i.e. this would be a sample such as "a"
     return sample
-  elif len(sample) == 2:
-    # i.e. this would be a sample such as "a)"
+  elif len(sample) == 2 and not sample[1].isalnum():
+    # i.e. this would be a sample such as "a)" or "a."
     return sample[0]
   else:
     # extract a substring like "(a)" wherever it may be in a longer string
