@@ -81,6 +81,7 @@ class PayoffMatrix(
         `pre_act`.
       verbose: whether to print the full update chain of thought or not
     """
+    super().__init__()
     self._pre_act_label = pre_act_label
 
     self._model = model
