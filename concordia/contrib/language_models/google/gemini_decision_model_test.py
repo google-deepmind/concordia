@@ -15,11 +15,19 @@
 """Tests for gemini_decision_model (offline, fake decisions client)."""
 
 from collections.abc import Mapping
+import importlib
+import importlib.util
 from typing import Any
 from unittest import mock
 
 from absl.testing import absltest
-from concordia.contrib.language_models.google import gemini_decision_model
+
+# find_spec('google.genai') raises when no `google` package is installed at all,
+# so check the parent namespace first.
+_GENAI_INSTALLED = (
+    importlib.util.find_spec('google') is not None
+    and importlib.util.find_spec('google.genai') is not None
+)
 
 
 class FakeDecisionsClient:
@@ -49,11 +57,20 @@ class FakeDecisionsClient:
     }
 
 
+@absltest.skipIf(not _GENAI_INSTALLED, 'google-genai is not installed')
 class GeminiDecisionLanguageModelTest(absltest.TestCase):
+
+  def setUp(self):
+    super().setUp()
+    # Imported here rather than at module level so that collecting this file
+    # does not require the optional google-genai dependency.
+    self.gemini_decision_model = importlib.import_module(
+        'concordia.contrib.language_models.google.gemini_decision_model'
+    )
 
   def test_sample_choice_is_one_decision_call(self):
     client = FakeDecisionsClient()
-    model = gemini_decision_model.GeminiDecisionLanguageModel(
+    model = self.gemini_decision_model.GeminiDecisionLanguageModel(
         client=client, mode='argmax'
     )
     idx, response, info = model.sample_choice('Pick.', ['a', 'b'])
@@ -65,9 +82,9 @@ class GeminiDecisionLanguageModelTest(absltest.TestCase):
   def test_default_client_uses_v1beta_api(self):
     # No autospec: `Client.decisions` is missing from the pinned OSS SDK.
     with mock.patch.object(
-        gemini_decision_model.genai, 'Client'
+        self.gemini_decision_model.genai, 'Client'
     ) as mock_client:
-      gemini_decision_model.make_decision_model(api_key='test-key')
+      self.gemini_decision_model.make_decision_model(api_key='test-key')
     mock_client.assert_called_once_with(
         api_key='test-key', http_options={'api_version': 'v1beta'}
     )
