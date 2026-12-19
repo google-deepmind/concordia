@@ -40,6 +40,30 @@ class ParseDurationSecondsTest(parameterized.TestCase):
 
 class ParseEntityResponseTest(absltest.TestCase):
 
+  def test_scalar_fields(self):
+    parsed = interrupt_response_parsing.parse_entity_response(
+        'Wait.\n{"mask":"chat.", "timer":"30m", "tags":"chat.x"}'
+    )
+    self.assertEqual(parsed.mask.prefixes, ('chat.',))
+    self.assertEqual(parsed.event_tags, ('chat.x',))
+    self.assertEqual(parsed.timer_duration_str, '30m')
+
+  def test_invalid_fields(self):
+    parsed = interrupt_response_parsing.parse_entity_response(
+        'Wait.\n{"mask":null, "timer":null, "tags":[42]}'
+    )
+    self.assertEqual(parsed.mask.prefixes, ('',))
+    self.assertEmpty(parsed.event_tags)
+    self.assertIsNone(parsed.timer_duration_str)
+
+  def test_numeric_timer(self):
+    parsed = interrupt_response_parsing.parse_entity_response(
+        'Wait.\n{"timer":{"time":30, "until":8, "reason":false}}'
+    )
+    self.assertEqual(parsed.timer_duration_str, '30')
+    self.assertEqual(parsed.timer_absolute, '8')
+    self.assertEqual(parsed.timer_description, 'default timer')
+
   def test_full_response(self):
     response = (
         'Alice says hello to everyone.\n'

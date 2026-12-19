@@ -91,6 +91,20 @@ class ParsedResponse:
   timer_absolute: str | None = None
 
 
+def _string_list(value: Any, default: list[str]) -> list[str]:
+  if isinstance(value, str):
+    return [value]
+  if isinstance(value, list) and all(isinstance(item, str) for item in value):
+    return value
+  return default
+
+
+def _timer_string(value: Any) -> str | None:
+  if isinstance(value, (str, int, float)) and not isinstance(value, bool):
+    return str(value)
+  return None
+
+
 def parse_entity_response(response: str) -> ParsedResponse:
   """Parses an entity response into action text, mask, and timer.
 
@@ -108,16 +122,24 @@ def parse_entity_response(response: str) -> ParsedResponse:
   action_text, data = extract_json_block(response)
 
   # Mask.
-  mask = interrupt_scheduling.mask_from_prefixes(data.get('mask', ['']))
+  mask = interrupt_scheduling.mask_from_prefixes(
+      _string_list(data.get('mask'), [''])
+  )
 
   # Timer.
-  timer_data = data.get('timer', {})
-  timer_duration_str = timer_data.get('time')  # None if not specified.
-  timer_description = timer_data.get('reason', 'default timer')
-  timer_absolute = timer_data.get('until')
+  timer_data = data.get('timer')
+  if isinstance(timer_data, str):
+    timer_data = {'time': timer_data}
+  elif not isinstance(timer_data, dict):
+    timer_data = {}
+  timer_duration_str = _timer_string(timer_data.get('time'))
+  timer_description = timer_data.get('reason')
+  if not isinstance(timer_description, str):
+    timer_description = 'default timer'
+  timer_absolute = _timer_string(timer_data.get('until'))
 
   # Tags.
-  event_tags = tuple(data.get('tags', []))
+  event_tags = tuple(_string_list(data.get('tags'), []))
 
   return ParsedResponse(
       action_text=action_text,
