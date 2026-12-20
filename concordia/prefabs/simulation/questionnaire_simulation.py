@@ -38,6 +38,35 @@ Config = prefab_lib.Config
 Role = prefab_lib.Role
 
 
+def _json_safe_params(
+    params: Mapping[str, Any],
+) -> tuple[dict[str, Any], list[str]]:
+  """The params that survive a JSON round trip, and the names of those that do not.
+
+  A prefab param can be an object, and the interviewer's `questionnaires` is:
+  `json.dump` then raised `TypeError` after the checkpoint file had been opened,
+  so the run died and left a partial checkpoint behind. Values that cannot be
+  written are left out and named in the checkpoint; a restore takes them from
+  the live config, which holds the same objects.
+
+  Args:
+    params: the prefab instance params.
+
+  Returns:
+    A pair of the JSON-safe params and the names of the params left out.
+  """
+  safe: dict[str, Any] = {}
+  left_out: list[str] = []
+  for name, value in params.items():
+    try:
+      json.dumps(value)
+    except (TypeError, ValueError):
+      left_out.append(name)
+    else:
+      safe[name] = value
+  return safe, left_out
+
+
 class QuestionnaireSimulation(simulation_lib.Simulation):
   """Define the simulation API object."""
 
@@ -318,11 +347,21 @@ class QuestionnaireSimulation(simulation_lib.Simulation):
         logging.warning("Prefab config not found for entity %s", entity.name)
         continue
       entity_state = entity.get_state()
-      save_data = {
+      safe_params, params_left_out = _json_safe_params(prefab_config.params)
+      save_data: dict[str, Any] = {
           "prefab_type": prefab_config.prefab,
-          "entity_params": prefab_config.params,
+          "entity_params": safe_params,
           "components": entity_state,
       }
+      if params_left_out:
+        save_data["params_left_out"] = params_left_out
+        logging.info(
+            "Step %s: params of %s that cannot be stored in JSON, restored from"
+            " the live config: %s",
+            step,
+            entity.name,
+            params_left_out,
+        )
       checkpoint_data["entities"][entity.name] = save_data
 
     # Save game masters
@@ -334,12 +373,22 @@ class QuestionnaireSimulation(simulation_lib.Simulation):
         logging.warning("Prefab config not found for game master %s", gm.name)
         continue
       gm_state = gm.get_state()
-      save_data = {
+      safe_params, params_left_out = _json_safe_params(prefab_config.params)
+      save_data: dict[str, Any] = {
           "prefab_type": prefab_config.prefab,
-          "entity_params": prefab_config.params,
+          "entity_params": safe_params,
           "role": self._entity_to_prefab_config[gm.name].role.name,
           "components": gm_state,
       }
+      if params_left_out:
+        save_data["params_left_out"] = params_left_out
+        logging.info(
+            "Step %s: params of %s that cannot be stored in JSON, restored from"
+            " the live config: %s",
+            step,
+            gm.name,
+            params_left_out,
+        )
       checkpoint_data["game_masters"][gm.name] = save_data
 
     os.makedirs(checkpoint_path, exist_ok=True)
@@ -423,6 +472,13 @@ class QuestionnaireSimulation(simulation_lib.Simulation):
     if entity_params is None or entity_components_state is None:
       logging.warning("Missing params or components state for %s.", entity_name)
       return
+
+    # A checkpoint cannot hold params that are not JSON, and it names them in
+    # `params_left_out` instead. The caller builds the restoring simulation from
+    # the same config, so the live params supply what the file could not.
+    live_config = self.get_entity_prefab_config(entity_name)
+    if live_config is not None and live_config.params:
+      entity_params = {**live_config.params, **entity_params}
 
     instance_config = prefab_lib.InstanceConfig(
         prefab=prefab_type,

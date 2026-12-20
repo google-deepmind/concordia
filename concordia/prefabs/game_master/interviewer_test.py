@@ -14,6 +14,10 @@
 
 """Tests for the interviewer game master prefab."""
 
+import json
+import os
+import tempfile
+
 from absl.testing import absltest
 from concordia.contrib.data.questionnaires import base_questionnaire
 from concordia.language_model import no_language_model
@@ -99,6 +103,40 @@ def _build_simulation(players=_PLAYERS):
 
 
 class InterviewerTest(absltest.TestCase):
+
+  def test_play_writes_a_checkpoint_that_can_be_restored(self):
+    """A questionnaire is an object, so the checkpoint names it instead of failing."""
+    with tempfile.TemporaryDirectory() as path:
+      simulation = _build_simulation(_PLAYERS)
+
+      simulation.play(checkpoint_path=path)
+      original = simulation.game_masters[0].get_component(
+          'questionnaire'
+      ).get_answers()
+
+      files = sorted(f for f in os.listdir(path) if f.endswith('.json'))
+      self.assertNotEmpty(files)
+      with open(os.path.join(path, files[-1]), encoding='utf-8') as f:
+        checkpoint = json.load(f)
+      gm_state = checkpoint['game_masters']['interviewer']
+      self.assertEqual(gm_state['params_left_out'], ['questionnaires'])
+      self.assertNotIn('questionnaires', gm_state['entity_params'])
+      self.assertEqual(gm_state['entity_params']['player_names'], list(_PLAYERS))
+
+      restored = _build_simulation(_PLAYERS)
+      restored.load_from_checkpoint(checkpoint)
+      answers = restored.game_masters[0].get_component(
+          'questionnaire'
+      ).get_answers()
+      # Compared with the run that wrote the checkpoint rather than with a fixed
+      # number of questions: how many are answered by the time the last
+      # checkpoint is written depends on the steps taken, so the restored set is
+      # a subset of the finished run's and every restored answer must match it.
+      for name in _PLAYERS:
+        self.assertIn('mood', answers[name])
+        self.assertNotEmpty(answers[name]['mood'])
+        for question_id, answer in answers[name]['mood'].items():
+          self.assertEqual(original[name]['mood'][question_id], answer)
 
   def test_questionnaire_simulation_collects_and_scores_every_answer(self):
     simulation = _build_simulation(_PLAYERS)
