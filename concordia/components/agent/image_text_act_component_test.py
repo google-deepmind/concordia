@@ -362,6 +362,21 @@ class ImageTextActComponentTest(parameterized.TestCase):
       component.set_state({'image_mode': 'sideways'})
     self.assertEqual(component.get_state()['image_mode'], 'text_first')
 
+  def test_set_state_with_an_invalid_image_mode_changes_nothing(self):
+    component = image_text_act_component.ImageTextActComponent(
+        model=_make_model(), image_mode='text_first', prefix_entity_name=True
+    )
+    before = component.get_state()
+
+    with self.assertRaisesRegex(ValueError, 'Invalid image_mode'):
+      component.set_state({
+          'component_order': ['other'],
+          'prefix_entity_name': False,
+          'randomize_choices': False,
+          'image_mode': 'sideways',
+      })
+    self.assertEqual(component.get_state(), before)
+
   def test_set_state_image_mode_changes_the_ordering(self):
     model = _make_model(texts=('posts.', 'A sunset.'))
     component = self._make_component(model, image_mode='image_first')

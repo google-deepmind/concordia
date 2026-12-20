@@ -311,6 +311,9 @@ class ImageTextActComponent(
     }
 
   def set_state(self, state: entity_component.ComponentState) -> None:
+    # Validate before assigning anything, so a bad state changes nothing.
+    if 'image_mode' in state:
+      _validate_image_mode(state['image_mode'])
     if 'component_order' in state:
       order = state['component_order']
       self._component_order = tuple(order) if order else None  # pyrefly: ignore[bad-argument-type]
@@ -319,6 +322,4 @@ class ImageTextActComponent(
     if 'randomize_choices' in state:
       self._randomize_choices = state['randomize_choices']  # pyrefly: ignore[bad-assignment]
     if 'image_mode' in state:
-      image_mode = state['image_mode']
-      _validate_image_mode(image_mode)
-      self._image_mode = image_mode  # pyrefly: ignore[bad-assignment]
+      self._image_mode = state['image_mode']  # pyrefly: ignore[bad-assignment]
