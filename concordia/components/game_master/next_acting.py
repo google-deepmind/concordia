@@ -701,7 +701,7 @@ class NextActionSpecFromSceneSpec(
           )
       action_spec_string = engine_lib.action_spec_to_string(scene_action_spec)
       self._logging_channel({'Action spec': action_spec_string,
-                             'Scene type spec': scene_type_spec})
+                             'Scene type spec': str(scene_type_spec)})
     return action_spec_string
 
   def get_state(self) -> entity_component.ComponentState:
