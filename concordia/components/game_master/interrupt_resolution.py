@@ -128,22 +128,27 @@ class InterruptResolution(
       # must be False — see below — so that parse_entity_response
       # receives the raw response without a redundant name prefix).
       prefix = f'{entity_name}:'
-      if prefix not in putative_text:
-        continue
-
-      # Extract this entity's response.
-      start = putative_text.index(prefix)
-      raw_response = putative_text[start + len(prefix) :]
-      # Trim at the next entity's action (if any).
-      # Note: the memory bank replaces newlines with spaces, so we
-      # look for ' {name}:' rather than '\n{name}:'.
-      for other_name in self._player_names:
-        if other_name != entity_name:
-          for sep in (f'\n{other_name}:', f' {other_name}:'):
-            if sep in raw_response:
-              end_idx = raw_response.index(sep)
-              raw_response = raw_response[:end_idx]
-              break
+      responded = prefix in putative_text
+      if not responded:
+        # The entity was polled but has no response, e.g. because its act()
+        # raised and the engine dropped it. poll_entity() already cleared its
+        # mask and timer, so treat this as an empty response. Otherwise the
+        # entity is left with no timer and is never polled again.
+        raw_response = ''
+      else:
+        # Extract this entity's response.
+        start = putative_text.index(prefix)
+        raw_response = putative_text[start + len(prefix) :]
+        # Trim at the next entity's action (if any).
+        # Note: the memory bank replaces newlines with spaces, so we
+        # look for ' {name}:' rather than '\n{name}:'.
+        for other_name in self._player_names:
+          if other_name != entity_name:
+            for sep in (f'\n{other_name}:', f' {other_name}:'):
+              if sep in raw_response:
+                end_idx = raw_response.index(sep)
+                raw_response = raw_response[:end_idx]
+                break
 
       raw_response = raw_response.strip()
       # Acting components used with this prefab must not prepend the entity
@@ -151,8 +156,9 @@ class InterruptResolution(
       # prefix_entity_name=False).
       parsed = interrupt_response_parsing.parse_entity_response(raw_response)
 
-      self._active_entity_name = entity_name
-      self._putative_action = parsed.action_text
+      if responded:
+        self._active_entity_name = entity_name
+        self._putative_action = parsed.action_text
 
       # Update mask.
       scheduler.set_mask(entity_name, parsed.mask)
