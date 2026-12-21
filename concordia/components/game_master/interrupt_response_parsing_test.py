@@ -40,6 +40,76 @@ class ParseDurationSecondsTest(parameterized.TestCase):
 
 class ParseEntityResponseTest(absltest.TestCase):
 
+  def test_scalar_fields(self):
+    parsed = interrupt_response_parsing.parse_entity_response(
+        'Wait.\n{"mask":"chat.", "timer":"30m", "tags":"chat.x"}'
+    )
+    self.assertEqual(parsed.mask.prefixes, ('chat.',))
+    self.assertEqual(parsed.event_tags, ('chat.x',))
+    self.assertEqual(parsed.timer_duration_str, '30m')
+
+  def test_invalid_fields(self):
+    parsed = interrupt_response_parsing.parse_entity_response(
+        'Wait.\n{"mask":null, "timer":null, "tags":[42]}'
+    )
+    self.assertEqual(parsed.mask.prefixes, ('',))
+    self.assertEmpty(parsed.event_tags)
+    self.assertIsNone(parsed.timer_duration_str)
+
+  def test_numeric_and_zero_timers(self):
+    parsed_zero_int = interrupt_response_parsing.parse_entity_response(
+        'Wait.\n{"timer":{"time":0, "until":0, "reason":false}}'
+    )
+    self.assertEqual(parsed_zero_int.timer_duration_str, '0')
+    self.assertIsNone(parsed_zero_int.timer_absolute)
+    self.assertEqual(parsed_zero_int.timer_description, 'default timer')
+
+    parsed_zero_float = interrupt_response_parsing.parse_entity_response(
+        'Wait.\n{"timer":{"time":0.0}}'
+    )
+    self.assertEqual(parsed_zero_float.timer_duration_str, '0')
+
+    parsed_unitless = interrupt_response_parsing.parse_entity_response(
+        'Wait.\n{"timer":{"time":30, "until":8, "reason":false}}'
+    )
+    self.assertIsNone(parsed_unitless.timer_duration_str)
+    self.assertIsNone(parsed_unitless.timer_absolute)
+    self.assertEqual(parsed_unitless.timer_description, 'default timer')
+
+  def test_malformed_timer_values_ignored(self):
+    for timer_json in (
+        '""',
+        '"   "',
+        '{"time": ""}',
+        '{"time": "   ", "until": "   "}',
+        '{"time": -5}',
+        '{"time": NaN}',
+        '{"time": Infinity}',
+        '{"time": -Infinity}',
+        f'{{"time": {"9" * 400}}}',
+        '{"time": false}',
+        '{"time": true}',
+    ):
+      with self.subTest(timer_json=timer_json):
+        parsed = interrupt_response_parsing.parse_entity_response(
+            f'Wait.\n{{"timer": {timer_json}}}'
+        )
+        self.assertIsNone(parsed.timer_duration_str)
+        self.assertIsNone(parsed.timer_absolute)
+
+  def test_empty_tags_filtered_while_empty_mask_preserved(self):
+    parsed_scalar = interrupt_response_parsing.parse_entity_response(
+        'Wait.\n{"mask": "", "tags": ""}'
+    )
+    self.assertEqual(parsed_scalar.mask, interrupt_scheduling.MATCH_ALL)
+    self.assertEmpty(parsed_scalar.event_tags)
+
+    parsed_list = interrupt_response_parsing.parse_entity_response(
+        'Wait.\n{"mask": [""], "tags": ["chat.x", "", "  "]}'
+    )
+    self.assertEqual(parsed_list.mask, interrupt_scheduling.MATCH_ALL)
+    self.assertEqual(parsed_list.event_tags, ('chat.x',))
+
   def test_full_response(self):
     response = (
         'Alice says hello to everyone.\n'

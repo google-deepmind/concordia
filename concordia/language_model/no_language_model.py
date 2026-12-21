@@ -104,17 +104,23 @@ class BiasedMedianChoiceLanguageModel(NoLanguageModel):
     if not responses:
       return 0, "", {}
 
+    # Seeded calls use local generators so that they neither depend on nor
+    # modify the global `random` and `np.random` state. The local generators
+    # produce the same streams as seeding the global ones.
     if seed is not None:
-      np.random.seed(seed)
-      random.seed(seed)
+      np_rng = np.random.RandomState(seed)
+      py_rng = random.Random(seed)
+    else:
+      np_rng = np.random
+      py_rng = random
 
-    rand_val = np.random.rand()
+    rand_val = np_rng.rand()
 
     if rand_val < self._median_probability:
       # Choose the median
       choice_index = len(responses) // 2
     else:
       # Choose any response uniformly at random
-      choice_index = random.randint(0, len(responses) - 1)
+      choice_index = py_rng.randint(0, len(responses) - 1)
 
     return choice_index, responses[choice_index], {}

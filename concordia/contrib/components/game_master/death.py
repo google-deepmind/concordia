@@ -225,4 +225,3 @@ class Death(
       )
     else:
       self._last_action_spec = None
-    self._last_action_spec = state['last_action_spec']
