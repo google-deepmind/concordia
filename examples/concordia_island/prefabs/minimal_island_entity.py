@@ -31,6 +31,7 @@ from concordia.language_model import language_model
 from concordia.typing import prefab as prefab_lib
 from concordia.utils import async_measurements as async_measurements_lib
 
+from examples.concordia_island import human_player
 from examples.concordia_island.prefabs import island_entity
 from examples.concordia_island.sim import experience_reflection as experience_reflection_lib
 from examples.concordia_island.sim import important_memories as important_memories_lib
@@ -163,7 +164,8 @@ class MinimalIslandEntity(prefab_lib.Prefab):
     )
 
     observation_to_memory_key = "observation_to_memory"
-    observation_to_memory = agent_components.observation.ObservationToMemory()
+    player = self.params.get("player_session")
+    observation_to_memory = human_player.observation_component(player)
 
     # 4. Rolling observations (Last 50 history window)
     observation_component_key = (
@@ -232,9 +234,8 @@ class MinimalIslandEntity(prefab_lib.Prefab):
       )
       components[experience_reflection_key] = experience_reflection
 
-    act_component = agent_components.concat_act_component.ConcatActComponent(
-        model=model,
-        component_order=component_order,
+    act_component = human_player.acting_component(
+        player, model, component_order
     )
 
     return entity_agent_with_logging.EntityAgentWithLogging(
