@@ -308,7 +308,7 @@ class IslandConcordiaSimulation:
       cooldown_ticks: int = 4,
       convo_agent: bool = False,
       experience_sampling: bool = True,
-      big_five: str = "bfi10",
+      big_five: str = "bfi2",
       agent_prefab: str | None = None,
       remove_traits_from_memory: bool = True,
       social_events: Any = None,

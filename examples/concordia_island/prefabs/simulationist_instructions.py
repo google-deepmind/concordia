@@ -112,12 +112,15 @@ RESOLVE_TIMELINE_PUTATIVE_ACTION_EXAMPLE = (
     'What is {name} attempting to do?\n'
     '{name} plans the following for the next two hours:\n'
     '9:00 AM: Leave home and walk to the post office to pick up a package.\n'
-    '9:25 AM: Stop by the market to buy vegetables and rice for dinner.\n'
+    '9:25 AM: Stop by the market to check the prices of vegetables and '
+    'rice.\n'
     '9:50 AM: Walk to the community center to check the bulletin board '
     'for weekend event listings.\n'
     '10:15 AM: Return home and start preparing lunch.'
 )
 
+# Keep this example free of grocery purchases or pantry restocking so the
+# daytime GM does not hallucinate unrecorded purchases outside the economy.
 RESOLVE_TIMELINE_RESPONSE_EXAMPLE = (
     '9:00 AM: {name} locked the front door and walked along the '
     'main path toward the post office. The morning air was humid.\n'
@@ -125,13 +128,13 @@ RESOLVE_TIMELINE_RESPONSE_EXAMPLE = (
     'line. The clerk handed over a small cardboard box — a replacement '
     'phone charger {name} had ordered last week.\n'
     '9:30 AM: {name} walked to the market. The usual vegetable stall '
-    'was closed for restocking, so {name} bought tomatoes, onions, and '
-    'rice from the stall two doors down instead.\n'
+    'was closed, so {name} read the prices of tomatoes, onions, and rice '
+    'at the stall two doors down and noted them on a phone.\n'
     '9:50 AM: {name} headed to the community center and read the '
     'bulletin board. A neighborhood cleanup was scheduled for Saturday '
     'morning.\n'
-    '10:05 AM: {name} walked home, put away the groceries, and began '
-    'washing rice for lunch.'
+    '10:05 AM: {name} walked home, set the package on the table, and '
+    'began washing the breakfast dishes before lunch.'
 )
 
 TERMINATION_RESPONSE_EXAMPLE_1 = 'No'

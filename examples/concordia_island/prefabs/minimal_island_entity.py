@@ -39,7 +39,7 @@ from examples.concordia_island.sim import schedule_awareness as schedule_awarene
 
 def _noncausal_tasks(
     ticks_per_day: int = 8,
-    big_five: str = "bfi10",
+    big_five: str = "bfi2",
 ) -> list[experience_reflection_lib.MeasurementTask]:
   """Default measurement tasks with ALL save_to_memory=False.
 
@@ -49,7 +49,7 @@ def _noncausal_tasks(
   Args:
     ticks_per_day: Number of ticks per simulated day, used to set the frequency
       of daily measurement tasks.
-    big_five: Big Five battery, "bfi10" (default) or "bfi2".
+    big_five: Big Five battery, "bfi2" (default) or "bfi10".
 
   Returns:
     A list of MeasurementTask instances, all with save_to_memory=False.
@@ -100,7 +100,7 @@ class MinimalIslandEntity(prefab_lib.Prefab):
           "memories": [],
           "tick_interval_minutes": 120,
           "experience_sampling": True,
-          "big_five": "bfi10",
+          "big_five": "bfi2",
       }
   )
 
@@ -219,7 +219,7 @@ class MinimalIslandEntity(prefab_lib.Prefab):
     tick_interval = self.params.get("tick_interval_minutes", 120)
     ticks_per_day = max(1, (16 * 60) // tick_interval)
     experience_sampling = self.params.get("experience_sampling", True)
-    big_five = self.params.get("big_five", "bfi10")
+    big_five = self.params.get("big_five", "bfi2")
 
     if experience_sampling:
       experience_reflection_key = "ExperienceReflection"

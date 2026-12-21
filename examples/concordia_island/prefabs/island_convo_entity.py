@@ -403,7 +403,7 @@ class IslandConvoEntity(prefab_lib.Prefab):
     tick_interval = self.params.get("tick_interval_minutes", 120)
     ticks_per_day = max(1, (16 * 60) // tick_interval)
     experience_sampling = self.params.get("experience_sampling", True)
-    big_five = self.params.get("big_five", "bfi10")
+    big_five = self.params.get("big_five", "bfi2")
 
     # --- Conversation-enriching components ---
     last_sentence_key = "LastSentence"

@@ -61,7 +61,7 @@ class ESAIslandEntity(prefab_lib.Prefab):
           "use_emotion": True,
           "tick_interval_minutes": 120,
           "experience_sampling": True,
-          "big_five": "bfi10",
+          "big_five": "bfi2",
       }
   )
   entities: Sequence[entity_agent_with_logging.EntityAgentWithLogging] = ()
@@ -93,7 +93,7 @@ class ESAIslandEntity(prefab_lib.Prefab):
     tick_interval = self.params.get("tick_interval_minutes", 120)
     ticks_per_day = max(1, (16 * 60) // tick_interval)
     experience_sampling = self.params.get("experience_sampling", True)
-    big_five = self.params.get("big_five", "bfi10")
+    big_five = self.params.get("big_five", "bfi2")
 
     # Seed memory
     if age is not None:

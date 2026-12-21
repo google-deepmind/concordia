@@ -58,7 +58,7 @@ class RationalIslandEntity(prefab_lib.Prefab):
           "prefix_entity_name": True,
           "tick_interval_minutes": 120,
           "experience_sampling": True,
-          "big_five": "bfi10",
+          "big_five": "bfi2",
       }
   )
 
@@ -90,7 +90,7 @@ class RationalIslandEntity(prefab_lib.Prefab):
     tick_interval = self.params.get("tick_interval_minutes", 120)
     ticks_per_day = max(1, (16 * 60) // tick_interval)
     experience_sampling = self.params.get("experience_sampling", True)
-    big_five = self.params.get("big_five", "bfi10")
+    big_five = self.params.get("big_five", "bfi2")
 
     # Seed associative memory
     if age is not None:

@@ -679,6 +679,81 @@ class SimulationServer:
             return False
         return True
 
+      def _expected_origin(self) -> str:
+        """Return the exact browser origin allowed for this request."""
+        return public_origin or 'http://' + (self.headers.get('Host') or '')
+
+      def _check_origin(self, *, allow_none_fetch_site: bool = False) -> bool:
+        """Reject cross-origin browser requests.
+
+        Non-browser requests without Origin or Sec-Fetch-Site headers are
+        allowed; browser requests with a mismatched Origin or non-same-origin
+        Sec-Fetch-Site header are rejected with 403.
+
+        Args:
+          allow_none_fetch_site: Whether to permit `Sec-Fetch-Site: none`
+            (direct address-bar navigation to read-only endpoints).
+
+        Returns:
+          True if the request may proceed, False if a 403 error was sent.
+        """
+        origin = self.headers.get('Origin')
+        expected_origin = self._expected_origin()
+        sec_fetch_site = self.headers.get('Sec-Fetch-Site')
+        allowed_sites = (
+            ('same-origin', 'none')
+            if allow_none_fetch_site
+            else ('same-origin',)
+        )
+        if (origin is not None and origin != expected_origin) or (
+            sec_fetch_site is not None and sec_fetch_site not in allowed_sites
+        ):
+          self.close_connection = True
+          if operation_service is not None:
+            message = 'Same-origin requests only.'
+            if public_origin is not None:
+              message += f' Open the editor at {public_origin}/'
+            self._send_json(
+                {'error': {'code': 'origin', 'message': message}}, 403
+            )
+          else:
+            self._send_json(
+                {
+                    'status': 'error',
+                    'error': 'Cross-origin request denied.',
+                    'message': 'Cross-origin request denied.',
+                },
+                403,
+            )
+          return False
+        return True
+
+      def _check_json_content_type(self) -> bool:
+        """Require Content-Type: application/json to mandate CORS preflight."""
+        content_type = self.headers.get('Content-Type') or ''
+        media_type = content_type.split(';', 1)[0].strip().lower()
+        if media_type != 'application/json':
+          self.close_connection = True
+          self._send_json(
+              {
+                  'status': 'error',
+                  'error': 'Content-Type must be application/json.',
+                  'message': 'Content-Type must be application/json.',
+              },
+              415,
+          )
+          return False
+        return True
+
+      def _drain_body(self, max_bytes: int = 1024 * 1024) -> None:
+        """Consume a small framed request body before replying."""
+        try:
+          length = int(self.headers.get('Content-Length', 0))
+        except ValueError:
+          return
+        if 0 < length <= max_bytes:
+          self.rfile.read(length)
+
       def do_GET(self) -> None:  # pylint: disable=invalid-name
         """Handle HTML, events, status and command requests."""
         print(f'[SERVER] GET request received: {self.path}')
@@ -690,6 +765,8 @@ class SimulationServer:
           self._handle_operation_get()
           return
         if self.path == '/project':
+          if not self._check_origin(allow_none_fetch_site=True):
+            return
           try:
             self._send_json(server.get_project())
           except ValueError as error:
@@ -702,12 +779,23 @@ class SimulationServer:
         elif self.path == '/':
           self._serve_html()
         elif self.path == '/events':
+          if not self._check_origin(allow_none_fetch_site=True):
+            return
           self._serve_server_sent_events()
         elif self.path == '/status':
+          if not self._check_origin(allow_none_fetch_site=True):
+            return
           self._serve_status()
         elif self.path in ('/cmd/step', '/cmd/play', '/cmd/pause'):
-          result = server.execute_command(self.path.rsplit('/', 1)[1])
-          self._send_json({**result, 'method': 'GET'})
+          self._send_json(
+              {
+                  'status': 'error',
+                  'error': 'Method not allowed; use POST.',
+                  'message': 'Method not allowed; use POST.',
+              },
+              405,
+              extra_headers={'Allow': 'POST'},
+          )
         else:
           self.send_error(404)
 
@@ -736,15 +824,36 @@ class SimulationServer:
             return
           self._handle_operation_post()
           return
+        if not self._check_origin():
+          return
+        if self.path not in (
+            '/project',
+            '/project/run',
+            '/play',
+            '/pause',
+            '/step',
+            '/stop',
+            '/cmd/play',
+            '/cmd/pause',
+            '/cmd/step',
+            '/cmd/set_component_state',
+        ):
+          print(f'[SERVER] Unknown path: {self.path}')
+          self.send_error(404)
+          return
+        if not self._check_json_content_type():
+          return
         if self.path in ('/project', '/project/run'):
           self._handle_project()
         elif self.path in ('/play', '/pause', '/step', '/stop'):
+          self._drain_body()
           self._send_json(server.execute_command(self.path[1:]))
+        elif self.path in ('/cmd/play', '/cmd/pause', '/cmd/step'):
+          self._drain_body()
+          result = server.execute_command(self.path.rsplit('/', 1)[1])
+          self._send_json({**result, 'method': 'POST'})
         elif self.path == '/cmd/set_component_state':
           self._handle_set_component_state()
-        else:
-          print(f'[SERVER] Unknown path: {self.path}')
-          self.send_error(404)
 
       def _handle_operation_get(self) -> None:
         """Handle GET requests on capability-bound operation routes."""
@@ -756,12 +865,20 @@ class SimulationServer:
         if self.path == '/':
           self._serve_html()
         elif self.path == '/api/session' and browser_sessions is not None:
+          if not self._check_origin(allow_none_fetch_site=True):
+            return
           self._send_json(browser_sessions.own(self._request_audience))
         elif self.path == '/api/operations':
+          if not self._check_origin(allow_none_fetch_site=True):
+            return
           self._send_json(service.discover(self._request_audience))
         elif self.path == '/api/state':
+          if not self._check_origin(allow_none_fetch_site=True):
+            return
           self._send_json(service.snapshot(self._request_audience))
         elif self.path == '/api/events':
+          if not self._check_origin(allow_none_fetch_site=True):
+            return
           self._serve_server_sent_events()
         else:
           self._send_json(
@@ -793,11 +910,12 @@ class SimulationServer:
           )
           return
         origin = self.headers.get('Origin')
-        expected_origin = public_origin or 'http://' + self.headers.get(
-            'Host', ''
-        )
-        if (origin and origin != expected_origin) or (
-            browser_sessions is not None and origin != expected_origin
+        expected_origin = self._expected_origin()
+        sec_fetch_site = self.headers.get('Sec-Fetch-Site')
+        if (
+            (origin is not None and origin != expected_origin)
+            or (browser_sessions is not None and origin != expected_origin)
+            or (sec_fetch_site is not None and sec_fetch_site != 'same-origin')
         ):
           message = 'Same-origin requests only.'
           if public_origin is not None:
@@ -879,8 +997,6 @@ class SimulationServer:
           self.send_header('Content-type', 'text/event-stream')
           self.send_header('Cache-Control', 'no-cache')
           self.send_header('Connection', 'keep-alive')
-          if service is None:
-            self.send_header('Access-Control-Allow-Origin', '*')
           self.end_headers()
           while not stopping.is_set():
             try:
@@ -993,13 +1109,19 @@ class SimulationServer:
           print(f'[SERVER] Error setting component state: {e}')
           self._send_json({'status': 'error', 'message': str(e)})
 
-      def _send_json(self, data: dict[str, Any], status: int = 200) -> None:
+      def _send_json(
+          self,
+          data: dict[str, Any],
+          status: int = 200,
+          extra_headers: dict[str, str] | None = None,
+      ) -> None:
         """Send JSON response."""
         self.send_response(status)
         self.send_header('Content-type', 'application/json')
         self.send_header('Cache-Control', 'no-store')
-        if operation_service is None:
-          self.send_header('Access-Control-Allow-Origin', '*')
+        if extra_headers:
+          for header_name, header_value in extra_headers.items():
+            self.send_header(header_name, header_value)
         self.end_headers()
         self.wfile.write(json.dumps(data).encode('utf-8'))
 

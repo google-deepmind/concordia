@@ -26,8 +26,11 @@ from concordia.utils import simulation_server
 
 
 def _request(server, path, method='GET'):
+  headers = {'Content-Type': 'application/json'} if method == 'POST' else {}
   request = urllib.request.Request(
-      f'http://127.0.0.1:{server.bound_port}{path}', method=method
+      f'http://127.0.0.1:{server.bound_port}{path}',
+      method=method,
+      headers=headers,
   )
   with urllib.request.urlopen(request, timeout=5) as response:
     return json.load(response)
@@ -53,7 +56,7 @@ class LifecycleTest(parameterized.TestCase):
 
   @parameterized.parameters('/cmd/step', '/cmd/play', '/cmd/pause')
   def test_empty_commands_are_rejected_without_permission(self, path):
-    response = _request(self.server, path)
+    response = _request(self.server, path, 'POST')
     self.assertEqual(response['status'], 'error')
     self.assertEqual(response['control_status']['state'], 'empty')
     self.assertTrue(self.server.step_controller.is_paused)
@@ -65,10 +68,10 @@ class LifecycleTest(parameterized.TestCase):
     self.server.server_sent_events_queues.extend(queues)
     revision = -1
     for path, method, state in [
-        ('/cmd/play', 'GET', 'running'),
+        ('/cmd/play', 'POST', 'running'),
         ('/pause', 'POST', 'paused'),
         ('/play', 'POST', 'running'),
-        ('/cmd/pause', 'GET', 'paused'),
+        ('/cmd/pause', 'POST', 'paused'),
         ('/step', 'POST', 'paused'),
     ]:
       response = _request(self.server, path, method)
@@ -97,7 +100,7 @@ class LifecycleTest(parameterized.TestCase):
     self.assertFalse(status['is_running'])
     self.assertTrue(self.server.step_controller.is_paused)
     for path, method in [
-        ('/cmd/step', 'GET'),
+        ('/cmd/step', 'POST'),
         ('/play', 'POST'),
         ('/pause', 'POST'),
         ('/stop', 'POST'),
@@ -131,7 +134,9 @@ class LifecycleTest(parameterized.TestCase):
     self.assertEqual(response['control_status']['state'], 'stopped')
     self.assertFalse(response['control_status']['is_running'])
     self.assertFalse(self.server.step_controller.wait_for_step_permission())
-    self.assertEqual(_request(self.server, '/cmd/play')['status'], 'error')
+    self.assertEqual(
+        _request(self.server, '/cmd/play', 'POST')['status'], 'error'
+    )
 
   def test_completion_and_concurrent_command_have_ordered_terminal_status(self):
     self.server.set_simulation(object())
@@ -166,7 +171,7 @@ class LifecycleTest(parameterized.TestCase):
   def test_step_while_playing_does_not_claim_a_step(self):
     self.server.set_simulation(object())
     _request(self.server, '/play', 'POST')
-    response = _request(self.server, '/cmd/step')
+    response = _request(self.server, '/cmd/step', 'POST')
     self.assertEqual(response['status'], 'error')
     self.assertTrue(self.server.step_controller.is_running)
     self.assertEqual(response['control_status']['current_step'], 0)

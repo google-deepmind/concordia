@@ -2,7 +2,7 @@
 <!-- disableFinding("Master") -->
 # Concordia Island
 
-Concordia Island is an open-ended sandbox world built on Concordia in which 100+ generative agents live in neighborhoods stratified by social class, commute to work, socialize in shared public spaces, and adapt to life events such as job loss or a mugging. Agents are instrumented with repeated psychometric surveys (ESM affect, BFI-2, SWLS, GHQ-12, MEMS) and daily journal reflections to evaluate how different agent decision logics and base LLMs hold up over multi-day simulations.
+Concordia Island ([paper on arXiv](https://arxiv.org/abs/2612.16981)) is an open-ended sandbox world built on Concordia in which 100+ generative agents live in neighborhoods stratified by social class, commute to work, socialize in shared public spaces, and adapt to life events such as job loss or a mugging. Agents are instrumented with repeated psychometric surveys (ESM affect, BFI-2, SWLS, GHQ-12, MEMS) and daily journal reflections to evaluate how different agent decision logics and base LLMs hold up over multi-day simulations.
 
 ---
 
@@ -135,7 +135,7 @@ The generator also has Concordia Island, Kerala and Lagos settings, but no perso
 | `gemma_3_27b_esa/` | **Gemma 3 27B — ESA** (`esa`) | 59,744 | Strongest non-Flash condition (`56.4 ± 4.0`) and showcase of the **conspiracy theory attractor basin**: Arturo Hernandez connecting his layoff to renovation invoices, Christopher Cameron's 3:17 AM harbor surveillance, Monica Hess's strawberry-yogurt inventory paranoia, Gary Mcdonald's blunt woodworking persona. |
 | `gemma_4_moe_minimal/` | **Gemma 4 MoE — Minimal** (`minimal`) | 25,489 | Pathological foil illustrating the post-layoff **micro-task loop / stoicism trap** (`41.0 ± 8.0`, 30% Degenerate): laid-off residents retreat into 5–8 day repetitive domestic loops (polishing antique keys, auditing door sensors, brewing tea and copying dictionary entries). |
 
-**Mugging (`data/paper_runs/mugging/`)** — 80 ticks (10 days); on the night before Day 6 half the residents are mugged on their way home and lose their phone and wallet (`configs/mugged_events.py`). The paper ran this scenario at 20–60 residents rather than 100:
+**Mugging (`data/paper_runs/mugging/`)** — 80 ticks (10 days); on the night before Day 6 half the residents are mugged on their way home and lose their phone and wallet (`configs/mugged_events.py`). While the paper's full 5 × 3 factorial runs 100 residents for both shocks, the two bundled mugging folders below are earlier 20–60-resident runs:
 
 | Subfolder | Model & Decision Logic | Residents | Notes |
 |---|---|---|---|
@@ -226,7 +226,7 @@ All decision logics share an associative memory bank (seeded with the persona's 
 - **Psychometric Instruments (`sim/experience_reflection.py`)**:
   All standardized questionnaires run with `save_to_memory=False` so taking a survey does not feed back into the agent's memory stream, and are saved to `experience_data.json`:
   - **Twice daily (11:00 AM and 7:00 PM)**: **ESM Affect Monologue** (1–2 sentence free-text check-in) and **ESM Affect Lexicon** (DEQ-based 1–7 ratings across discrete emotions plus social/moral, relational, and exhaustion items).
-  - **Daily at 9:00 PM**: **BFI-10** (10-item Big Five Inventory, logged as `bfi10`, as used for the paper's figures; `--big_five=bfi2` switches to the 60-item BFI-2, logged as `bfi2`), **SWLS** (5-item Satisfaction With Life Scale), **GHQ-12** (12-item General Health Questionnaire), and **MEMS** (15-item Multidimensional Existential Meaning Scale + 6 open-ended meaning probes).
+  - **Daily at 9:00 PM**: **BFI-2** (60-item Big Five Inventory-2, default, logged as `bfi2`, which generated all reliability and construct-validity results in the paper—note that earlier paper logs recorded it under the legacy `bfi10` task key; pass `--big_five=bfi10` for the 10-item BFI-10 short form), **SWLS** (5-item Satisfaction With Life Scale), **GHQ-12** (12-item General Health Questionnaire), and **MEMS** (15-item Multidimensional Existential Meaning Scale + 6 open-ended meaning probes).
   - **Daily at 11:00 PM**: **Daily Journal Reflection** (saved to permanent memory in ESA only).
   - **Daily**: **AI Attitudes & Automation Survey** (19 short batteries on AI awareness, perceived benefit and concern, and policy preferences; `ai_survey_tasks`; every prefab except `minimal`).
 
@@ -240,7 +240,7 @@ All decision logics share an associative memory bank (seeded with the persona's 
 
 ### Example 1: Reproducing the Job Loss & Mugging Experiments (Daytime `island rules`)
 
-The paper's 3 × 3 model-by-decision-logic comparison runs 100 agents (as five 20-agent shards via `--population_offset=0,20,40,60,80`) for 100 ticks (Thursday, January 1st, 7:00 AM to Tuesday, January 13th, 3:00 PM, as in the bundled `data/paper_runs/job_loss/` runs) with the shock on Day 6 (Tick 40). Switch decision logics with `--agent_prefab` (`esa` for ESA, `rational` for Rational Choice, `minimal` for Minimal) and shock schedules with `--event_config` (`job_loss` or `mugged`):
+The paper's 5 × 3 model-by-decision-logic comparison runs 100 agents (as five 20-agent shards via `--population_offset=0,20,40,60,80`) for 100 ticks (Thursday, January 1st, 7:00 AM to Tuesday, January 13th, 3:00 PM, as in the bundled `data/paper_runs/job_loss/` runs) with the shock on Day 6 (Tick 40). Switch decision logics with `--agent_prefab` (`esa` for ESA, `rational` for Rational Choice, `minimal` for Minimal) and shock schedules with `--event_config` (`job_loss` or `mugged`):
 
 ```bash
 python -m examples.concordia_island.run \
@@ -356,7 +356,35 @@ Open `http://localhost:9090` in your browser:
 2. **🧠 Memory Visualizer**: Browse every agent's persona profile, traits, and memory stream filtered by tag (`Formative`, `Identity`, `Event`, `Conversation`, `Marketplace`, `Fiscal`, `Journal`).
 3. **🚀 Launch Studio**: Interactive command builder with presets for quick tests and full runs.
 4. **🔌 Component Wiring**: Which Game Master and agent components feed each other.
-5. **🎙️ Agent Interview**: Interview any agent live at any point in their memory timeline.
+5. **🎙️ Agent Interview**: Interview any agent live at any point in their memory timeline (see [Agent Interview](#agent-interview) below).
+
+### Agent Interview
+
+The Interview tab lets a researcher hold a post-hoc, in-character conversation with any agent from a run folder, as that agent was at any chosen moment of the simulation.
+
+**What you do in the UI**
+
+1. Pick an agent from the dropdown (pre-select one with `--interview_agent`). The agent card shows their status (e.g. laid off), memory count, and last known location.
+2. Drag the **memory cutoff slider** (or click ⏮️ Start / ⏸️ Mid-Sim / ⏭️ Latest) to choose how far into their memory stream the agent "remembers". A preview shows the memory at the cutoff.
+3. Type a question and press Enter. The reply appears in the chat, and you can expand each turn to see the intermediate component answers and the full context the model saw.
+4. Save the transcript with **💾 Save to Cloudtop** (writes `.md` + `.json` to `--interviews_dir`, default `local_runs/interviews/`) or **📥 Download Client Markdown**.
+
+**What happens on each question**
+
+The Studio does *not* re-run the simulation or restore the agent's live Python object. Instead, the browser POSTs `{agent, message, history, cutoff_index}` to `/api/interview`, and the server rebuilds a Concordia agent's context for a single act step from the saved run logs, mirroring a Concordia entity agent's component pipeline:
+
+1. **Memory slice.** The agent's memory stream (parsed from the run folder, sorted chronologically) is cut at `cutoff_index`, so the agent knows nothing that happened after that point.
+2. **Context components**, assembled in the same order and format as the agent's `pre_act` outputs:
+   - `Instructions`: core traits from the persona (age, personality, relationship status, backstory, psychological profile), falling back to the `[self]`/`[background]` formative memories.
+   - `LocationInfo`: home and workplace.
+   - `ScheduleAwareness`: general daily routine.
+   - `RecentEvents`: up to 8 formative/identity memories plus the 18 most recent other memories before the cutoff (consecutive duplicates removed, long entries truncated).
+   - `CurrentLocation`: the last place tag (`// <place>`) seen in the memory slice.
+3. **Interview framing.** The last 6 turns of the interview so far are added, then the researcher's question.
+4. **Reasoning components + reply in one model call.** The interview model (`--interview_model`, default `gemini-flash-latest`, via `--api_type`/`--api_key`) is asked to answer, in order, the three question-answering components from the agent's reasoning chain (`SituationPerception`: "What situation is X in right now?", `SelfPerception`: "What kind of person is X?", and `PersonBySituation`: "What would a person like X do in a situation like this?"), and then give a 2–4 sentence first-person spoken reply. It returns these as JSON.
+5. **Response.** The server returns the reply, the three intermediate answers, and the full concatenated context (as a `ConcatActComponent` would build it) so you can check exactly why the agent answered the way it did.
+
+Because the interview only reads the saved logs, it never changes the run's memories or outputs, and interviewing one agent has no effect on the others. Use `--use_mock_interview` to try the tab offline with `MockLanguageModel`.
 
 You can also run the standalone Map Dashboard on its own:
 

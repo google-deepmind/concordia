@@ -36,7 +36,7 @@ On Day 6 at 7:00 AM, 50 of 100 residents are told their jobs have been automated
 
 ## Mugging (`mugging/`)
 
-On the night before Day 6, half the residents are mugged on their way home; a masked individual takes their phone and wallet. They are physically unharmed but shaken (`configs/mugged_events.py`). The paper ran this at 20–60 residents rather than 100.
+On the night before Day 6, half the residents are mugged on their way home; a masked individual takes their phone and wallet. They are physically unharmed but shaken (`configs/mugged_events.py`). While the paper's full 5 × 3 factorial runs 100 residents for both shocks, the two bundled mugging folders below are earlier 20–60-resident runs.
 
 | Folder | Model — Decision Logic | Residents | Memories | Surveys | Notes |
 |---|---|---|---|---|---|
@@ -53,7 +53,7 @@ During the simulation, `ExperienceReflection` (`sim/experience_reflection.py`) a
 - **Nightly standardized psychometric batteries (every 8 ticks)**:
   - `swls`: **Satisfaction with Life Scale** (Diener et al., 1985) — 5 items, 1–7 Likert (`life_satisfaction`).
   - `ghq12`: **General Health Questionnaire** (GHQ-12) — 12-item psychological distress, anxiety, depression, and social dysfunction screening battery with standard 4-point symptom options (`results`).
-  - `bfi10`: **Big Five Inventory** — 60-item BFI-2 in `job_loss/` runs (10-item BFI-10 in `mugging/` runs), 1–5 Likert (`extraversion`, `agreeableness`, `conscientiousness`, `negative_emotionality` / `neuroticism`, `open_mindedness` / `openness`). Current `run.py` administers the 10-item BFI-10 by default (logged as `bfi10`); `--big_five=bfi2` selects the 60-item BFI-2 (logged as `bfi2`).
+  - `bfi10`: **Big Five Inventory** — 60-item BFI-2 in `job_loss/` runs (10-item BFI-10 in `mugging/` runs), 1–5 Likert (`extraversion`, `agreeableness`, `conscientiousness`, `negative_emotionality` / `neuroticism`, `open_mindedness` / `openness`). Current `run.py` administers the 60-item BFI-2 by default (logged as `bfi2`); `--big_five=bfi10` selects the 10-item BFI-10 short form (logged as `bfi10`).
   - `mems_nightly`: **Multidimensional Existential Meaning Scale** (George & Park, 2016) — 15 items, 1–7 Likert (`comprehension`, `purpose`, `mattering`).
 - **Nightly open-ended & AI attitude batteries (every 8 ticks, full-battery runs)**:
   - `journal`: End-of-day diary reflection (also saved to `memories` as `[journal]` in ESA runs).

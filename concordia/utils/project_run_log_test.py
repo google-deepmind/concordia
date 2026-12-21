@@ -32,8 +32,14 @@ def javascript(source):
   node = shutil.which('node')
   if node is None:
     pytest.skip('Node is required for JavaScript contract tests')
+  # Pass the script on stdin: it can exceed the Windows command-line limit.
   result = subprocess.run(
-      [node, '-e', source], capture_output=True, text=True, check=False
+      [node, '-'],
+      input=source,
+      capture_output=True,
+      text=True,
+      encoding='utf-8',
+      check=False,
   )
   assert result.returncode == 0, result.stderr
   return result.stdout
@@ -50,7 +56,7 @@ def function(source, name, following):
 def console_script():
   # Execute the production DOM sink, including its text-node escaping.
   sink = function(
-      pathlib.Path(visual_interface.__file__).read_text(),
+      pathlib.Path(visual_interface.__file__).read_text(encoding='utf-8'),
       'logConsole(',
       '    function updateControlState(',
   )

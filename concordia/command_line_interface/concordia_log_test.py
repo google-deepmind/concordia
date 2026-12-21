@@ -503,7 +503,7 @@ class BundleTest(absltest.TestCase):
     )
 
     self.assertIn(self._output, output)
-    html = pathlib.Path(self._output).read_text()
+    html = pathlib.Path(self._output).read_text(encoding='utf-8')
     self.assertIn('Concordia Structured Log Viewer', html)
     self.assertIn('let LOG_DATA = {', html)
     self.assertIn('Alice said hello to Bob', html)
@@ -526,7 +526,7 @@ class BundleTest(absltest.TestCase):
         ['bundle', self._path, '--output', self._output]
     )
 
-    html = pathlib.Path(self._output).read_text()
+    html = pathlib.Path(self._output).read_text(encoding='utf-8')
     self.assertNotIn('</script><script>alert', html)
     self.assertIn('<\\/script><script>alert', html)
 

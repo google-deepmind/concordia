@@ -42,6 +42,25 @@ Wraps a model to collect internal statistics.
 *   **`BiasedMedianChoiceLanguageModel`**: Biases choices towards the median
     index (useful for testing Likert scale type questions).
 
+### Decision Models (`decision_model.py`)
+
+Decision models (e.g. `gemini-decision-1` on the Gemini API) answer typed
+questions with calibrated probability distributions in a single call instead
+of generating text.
+
+*   **`Noul`**, **`Choice`**, **`Score`**: P(true), a distribution over named
+    options, and a distribution over ordered rubric levels.
+*   **`DecisionModel`**: evaluates a batch of questions about one input through
+    any client with `create(*, model, input, questions)`, such as
+    `genai.Client().decisions` (google-genai >= 3.2.0) or a fake in tests.
+*   **`DecisionLanguageModel`**: a `LanguageModel` whose `sample_choice` is one
+    `Choice` decision over the responses (sampled, seeded or argmax) and whose
+    `sample_text` is delegated to an optional generative model.
+
+`concordia.contrib.language_models.google.gemini_decision_model` provides a
+ready-made Gemini wrapper, and `examples/decision_model_questionnaire`
+administers the public-domain IPIP Big-Five markers with it.
+
 ## How to Write a Wrapper
 
 You can create custom language model wrappers to integrate with external

@@ -78,7 +78,7 @@ def _load_log(
 ) -> structured_logging.SimulationLog:
   if isinstance(path, structured_logging.SimulationLog):
     return path
-  with open(path) as f:
+  with open(path, encoding='utf-8') as f:
     return structured_logging.SimulationLog.from_json(f.read())
 
 

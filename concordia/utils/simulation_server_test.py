@@ -45,11 +45,16 @@ class _FakeSimulation:
     return {'entities': {'alice': {}}, 'game_masters': {'gm': {}}}
 
 
-def _request(url, method='GET', data=None):
+def _request(url, method='GET', data=None, headers=None):
   body = json.dumps(data).encode('utf-8') if data is not None else None
   req = urllib.request.Request(url, data=body, method=method)
-  if body is not None:
+  if method == 'POST' and (
+      not headers
+      or not any(k.lower() == 'content-type' for k in headers)
+  ):
     req.add_header('Content-Type', 'application/json')
+  for key, value in (headers or {}).items():
+    req.add_header(key, value)
   with urllib.request.urlopen(req, timeout=5) as response:
     return response.status, json.loads(response.read().decode('utf-8'))
 
@@ -280,16 +285,18 @@ class HttpEndpointsTest(absltest.TestCase):
     self.assertEqual(payload['status'], 'paused')
     self.assertTrue(self.server.step_controller.is_paused)
 
-  def test_get_based_cmd_endpoints_mirror_post_endpoints(self):
+  def test_post_cmd_endpoints_mirror_post_endpoints(self):
     self.server.set_simulation(_FakeSimulation())
-    status, payload = _request(self.base_url + '/cmd/play')
+    status, payload = _request(self.base_url + '/cmd/play', method='POST')
     self.assertEqual(status, 200)
     self.assertEqual(payload['status'], 'playing')
+    self.assertEqual(payload['method'], 'POST')
     self.assertTrue(self.server.step_controller.is_running)
 
-    status, payload = _request(self.base_url + '/cmd/pause')
+    status, payload = _request(self.base_url + '/cmd/pause', method='POST')
     self.assertEqual(status, 200)
     self.assertEqual(payload['status'], 'paused')
+    self.assertEqual(payload['method'], 'POST')
     self.assertTrue(self.server.step_controller.is_paused)
 
   def test_unknown_path_returns_404(self):
@@ -410,6 +417,254 @@ class HttpEndpointsTest(absltest.TestCase):
     )
     self.assertEqual(status, 200)
     self.assertEqual(payload['status'], 'error')
+
+
+class DirectOriginAndHeadersTest(parameterized.TestCase):
+  """Tests CORS headers, Origin/Sec-Fetch-Site checks, and POST guards."""
+
+  def setUp(self):
+    super().setUp()
+    self.fake_sim = _FakeSimulation()
+    self.server = simulation_server.SimulationServer(
+        port=0, html_content='<html>hi</html>'
+    )
+    self.server.set_simulation(self.fake_sim)
+    self.server.start()
+    self.addCleanup(self.server.stop)
+    self.base_url = f'http://127.0.0.1:{self.server.bound_port}'
+    self.same_origin = self.base_url
+
+  def _open(self, path, method='GET', body=None, headers=None):
+    req = urllib.request.Request(
+        self.base_url + path,
+        data=body,
+        method=method,
+        headers=headers or {},
+    )
+    return urllib.request.urlopen(req, timeout=5)
+
+  def test_json_and_sse_responses_omit_wildcard_cors(self):
+    with self._open('/status') as response:
+      self.assertEqual(response.status, 200)
+      self.assertIsNone(response.headers.get('Access-Control-Allow-Origin'))
+
+    with self._open(
+        '/play',
+        method='POST',
+        body=b'{}',
+        headers={'Content-Type': 'application/json'},
+    ) as response:
+      self.assertEqual(response.status, 200)
+      self.assertIsNone(response.headers.get('Access-Control-Allow-Origin'))
+
+    client = socket.create_connection(
+        ('127.0.0.1', self.server.bound_port), timeout=3
+    )
+    try:
+      client.sendall(
+          f'GET /events HTTP/1.0\r\nHost: 127.0.0.1:{self.server.bound_port}'
+          '\r\n\r\n'.encode('ascii')
+      )
+      header_bytes = b''
+      while b'\r\n\r\n' not in header_bytes:
+        chunk = client.recv(4096)
+        if not chunk:
+          break
+        header_bytes += chunk
+      headers_text = header_bytes.split(b'\r\n\r\n', 1)[0].decode('latin-1')
+      self.assertIn('200 OK', headers_text)
+      self.assertNotIn('Access-Control-Allow-Origin', headers_text)
+    finally:
+      client.close()
+
+  @parameterized.parameters('/cmd/play', '/cmd/pause', '/cmd/step')
+  def test_get_cmd_endpoints_return_405_without_mutating_state(self, path):
+    self.assertTrue(self.server.step_controller.is_paused)
+    with self.assertRaises(urllib.error.HTTPError) as cm:
+      self._open(path, method='GET')
+    self.assertEqual(cm.exception.code, 405)
+    self.assertEqual(cm.exception.headers.get('Allow'), 'POST')
+    self.assertIsNone(cm.exception.headers.get('Access-Control-Allow-Origin'))
+    self.assertTrue(self.server.step_controller.is_paused)
+
+  @parameterized.product(
+      path=('/events', '/status', '/project'),
+      headers=(
+          {'Origin': 'https://other.example'},
+          {'Origin': 'null'},
+          {'Origin': 'http://localhost:8080'},
+          {'Sec-Fetch-Site': 'cross-site'},
+          {'Sec-Fetch-Site': 'same-site'},
+      ),
+  )
+  def test_cross_origin_get_endpoints_rejected(self, path, headers):
+    with self.assertRaises(urllib.error.HTTPError) as cm:
+      self._open(path, method='GET', headers=headers)
+    self.assertEqual(cm.exception.code, 403)
+    self.assertIsNone(cm.exception.headers.get('Access-Control-Allow-Origin'))
+    self.assertEmpty(self.server.server_sent_events_queues)
+
+  @parameterized.parameters('same-origin', 'none')
+  def test_same_origin_and_direct_navigation_get_status_allowed(
+      self, fetch_site
+  ):
+    with self._open(
+        '/status', headers={'Sec-Fetch-Site': fetch_site}
+    ) as response:
+      self.assertEqual(response.status, 200)
+      self.assertIsNone(response.headers.get('Access-Control-Allow-Origin'))
+
+  def test_same_origin_get_with_origin_header_allowed(self):
+    with self._open(
+        '/status',
+        headers={
+            'Origin': self.same_origin,
+            'Sec-Fetch-Site': 'same-origin',
+        },
+    ) as response:
+      self.assertEqual(response.status, 200)
+
+  @parameterized.product(
+      path=(
+          '/play',
+          '/pause',
+          '/step',
+          '/stop',
+          '/cmd/play',
+          '/cmd/pause',
+          '/cmd/step',
+          '/cmd/set_component_state',
+          '/project',
+          '/project/run',
+      ),
+      bad_headers=(
+          {'Origin': 'https://other.example', 'Content-Type': 'text/plain'},
+          {
+              'Origin': 'https://other.example',
+              'Content-Type': 'application/json',
+          },
+          {'Origin': 'null', 'Content-Type': 'application/json'},
+          {'Sec-Fetch-Site': 'cross-site', 'Content-Type': 'application/json'},
+          {'Sec-Fetch-Site': 'same-site', 'Content-Type': 'application/json'},
+      ),
+  )
+  def test_cross_origin_post_endpoints_rejected(self, path, bad_headers):
+    payload = json.dumps({
+        'entity_name': 'alice',
+        'component_name': 'memory',
+        'key': 'context',
+        'value': 'updated_value',
+    }).encode('utf-8')
+    with self.assertRaises(urllib.error.HTTPError) as cm:
+      self._open(path, method='POST', body=payload, headers=bad_headers)
+    self.assertEqual(cm.exception.code, 403)
+    self.assertIsNone(cm.exception.headers.get('Access-Control-Allow-Origin'))
+    self.assertTrue(self.server.step_controller.is_paused)
+    self.assertEmpty(self.fake_sim.set_calls)
+
+  @parameterized.product(
+      path=(
+          '/play',
+          '/cmd/play',
+          '/cmd/set_component_state',
+          '/project',
+          '/project/run',
+      ),
+      headers=(
+          {'Content-Type': 'text/plain'},
+          {'Content-Type': 'application/x-www-form-urlencoded'},
+          {},
+      ),
+  )
+  def test_post_requires_json_content_type(self, path, headers):
+    payload = json.dumps({
+        'entity_name': 'alice',
+        'component_name': 'memory',
+        'key': 'context',
+        'value': 'updated_value',
+    }).encode('utf-8')
+    with self.assertRaises(urllib.error.HTTPError) as cm:
+      self._open(path, method='POST', body=payload, headers=headers)
+    self.assertEqual(cm.exception.code, 415)
+    self.assertIsNone(cm.exception.headers.get('Access-Control-Allow-Origin'))
+    self.assertTrue(self.server.step_controller.is_paused)
+    self.assertEmpty(self.fake_sim.set_calls)
+
+  def test_same_origin_post_with_json_charset_succeeds(self):
+    payload = json.dumps({
+        'entity_name': 'alice',
+        'component_name': 'memory',
+        'key': 'context',
+        'value': 'updated',
+    }).encode('utf-8')
+    with self._open(
+        '/cmd/set_component_state',
+        method='POST',
+        body=payload,
+        headers={
+            'Origin': self.same_origin,
+            'Sec-Fetch-Site': 'same-origin',
+            'Content-Type': 'application/json; charset=utf-8',
+        },
+    ) as response:
+      self.assertEqual(response.status, 200)
+      self.assertIsNone(response.headers.get('Access-Control-Allow-Origin'))
+      result = json.loads(response.read().decode('utf-8'))
+    self.assertEqual(result['status'], 'ok')
+    self.assertEqual(
+        self.fake_sim.set_calls, [('alice', 'memory', 'context', 'updated')]
+    )
+
+  def test_same_origin_post_cmd_endpoints_succeed(self):
+    headers = {
+        'Origin': self.same_origin,
+        'Sec-Fetch-Site': 'same-origin',
+        'Content-Type': 'application/json',
+    }
+    with self._open(
+        '/cmd/play', method='POST', body=b'{}', headers=headers
+    ) as response:
+      self.assertEqual(response.status, 200)
+      self.assertIsNone(response.headers.get('Access-Control-Allow-Origin'))
+      self.assertEqual(
+          json.loads(response.read().decode('utf-8'))['status'], 'playing'
+      )
+    self.assertTrue(self.server.step_controller.is_running)
+
+    with self._open(
+        '/cmd/pause', method='POST', body=b'{}', headers=headers
+    ) as response:
+      self.assertEqual(response.status, 200)
+      self.assertEqual(
+          json.loads(response.read().decode('utf-8'))['status'], 'paused'
+      )
+    self.assertTrue(self.server.step_controller.is_paused)
+
+    with self._open(
+        '/cmd/step', method='POST', body=b'{}', headers=headers
+    ) as response:
+      self.assertEqual(response.status, 200)
+      self.assertEqual(
+          json.loads(response.read().decode('utf-8'))['status'], 'stepping'
+      )
+
+  def test_operation_service_cross_origin_get_rejected(self):
+    service = operation_service.OperationService(project_id='test')
+    service.set_view('developer', lambda: {'secret': 'value'})
+    op_server = simulation_server.SimulationServer(
+        port=0, operation_service=service
+    )
+    op_server.start()
+    self.addCleanup(op_server.stop)
+    for path in ('/api/events', '/api/state', '/api/operations'):
+      req = urllib.request.Request(
+          f'http://127.0.0.1:{op_server.bound_port}{path}',
+          headers={'Origin': 'https://other.example'},
+      )
+      with self.assertRaises(urllib.error.HTTPError) as cm:
+        urllib.request.urlopen(req, timeout=5)
+      self.assertEqual(cm.exception.code, 403)
+      self.assertIsNone(cm.exception.headers.get('Access-Control-Allow-Origin'))
 
 
 if __name__ == '__main__':
