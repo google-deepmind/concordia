@@ -179,7 +179,7 @@ class DocumentTest(parameterized.TestCase):
       self.assertTrue(doc != 'one')
     with self.subTest('not_implemented_delegation'):
       self.assertFalse(doc != mock.ANY)
-      
+
   def test_new(self):
     doc = document.Document()
     doc.append('one', tags=['a', 'b'])
