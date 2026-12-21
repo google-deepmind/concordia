@@ -165,7 +165,7 @@ class PyTorchGemmaLanguageModel(language_model.LanguageModel):
               'Choice generation reached its token limit before completing.'
           )
     else:
-      response_tokens = [np.argmax(generated_tokens.scores[0][0].cpu())]
+      response_tokens = [int(np.argmax(generated_tokens.scores[0][0].cpu()))]
     sample = tokenizer.batch_decode(
         response_tokens,
         skip_special_tokens=True,

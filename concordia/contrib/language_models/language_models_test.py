@@ -194,6 +194,8 @@ class ChoiceAdaptersTest(parameterized.TestCase):
     kwargs = model._model.generate.call_args.kwargs
     self.assertEqual(kwargs['max_new_tokens'], budget)
     if budget == 1:
+      decoded_ids = model._tokenizer.batch_decode.call_args.args[0]
+      self.assertIsInstance(decoded_ids[0], int)
       self.assertNotIn('do_sample', kwargs)
     else:
       self.assertFalse(kwargs['do_sample'])
