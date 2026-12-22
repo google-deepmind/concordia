@@ -253,6 +253,10 @@ class MakeObservation(entity_component.ContextComponent,
     self._logging_channel(log_entry)
     return result
 
+  def get_player_names(self) -> Sequence[str]:
+    """Returns the names of the players that observations are made for."""
+    return self._player_names
+
   def add_to_queue(self, entity_name: str, event: str):
     """Adds an event to the queue of events to observe."""
     self._queue.add(entity_name, event, self._player_names)
