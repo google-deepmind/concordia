@@ -48,33 +48,19 @@ from examples.concordia_island.ui import map_data  # pylint: disable=g-import-no
 from examples.concordia_island.ui import simulation_studio  # pylint: disable=g-import-not-at-top
 
 
-_BRECKSVILLE_PERSONAS_DIR = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "personas", "populations", "brecksville_ohio",
+_PAPER_RUNS_DIR = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "data", "paper_runs"
 )
-
-
-def _require_brecksville_personas(test_case: absltest.TestCase) -> None:
-  """Skips a test if the bundled Brecksville population is not checked in."""
-  # The 1,000 persona files ship separately from the engine; until they land,
-  # tests that need the exact cohort are skipped rather than failed.
-  if not os.path.isdir(_BRECKSVILLE_PERSONAS_DIR):
-    test_case.skipTest(
-        "Brecksville persona population not found at "
-        f"{_BRECKSVILLE_PERSONAS_DIR}"
-    )
 
 
 class ConcordiaIslandEndToEndTest(absltest.TestCase):
 
   def test_bundled_ohio_suburb_personas_reproduce_exact_cohort(self):
-    _require_brecksville_personas(self)
     personas = persona_generator.load_personas(
         date_label="brecksville_ohio"
     )
-    self.assertLen(personas, 1000)
-    names = sorted(personas.keys())
-    random.Random(42).shuffle(names)
+    self.assertLen(personas, 100)
+    names = run._selection_order(list(personas), "brecksville_ohio")
     first_20 = names[:20]
     self.assertEqual(
         first_20[:5],
@@ -88,6 +74,60 @@ class ConcordiaIslandEndToEndTest(absltest.TestCase):
     )
     self.assertIn("Andrea Rosales", first_20)
     self.assertGreater(len(personas["Olivia Welch"].formative_memories), 5)
+    # Each bundled paper run used the first 20, 60 or 100 residents in order.
+    for path in (
+        "job_loss/gemini_2_5_flash_esa",
+        "mugging/gemini_2_5_flash_esa",
+        "mugging/gemini_2_5_flash_rational",
+    ):
+      with open(os.path.join(_PAPER_RUNS_DIR, path, "agent_names.json")) as f:
+        run_names = json.load(f)
+      self.assertCountEqual(run_names, names[: len(run_names)], path)
+
+  def test_selection_order_without_metadata_is_a_seeded_shuffle(self):
+    names = [f"Resident {i}" for i in range(10)]
+    expected = sorted(names)
+    random.Random(42).shuffle(expected)
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      self.assertEqual(
+          run._selection_order(names, "unlabelled_set", tmp_dir), expected
+      )
+
+  def test_custom_set_ignores_bundled_selection_order(self):
+    # Same label as the bundled set, but its own personas and no metadata.json.
+    names = ["Ann Able", "Bob Baker", "Cy Cole"]
+    expected = sorted(names)
+    random.Random(42).shuffle(expected)
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      custom_dir = os.path.join(tmp_dir, "brecksville_ohio")
+      os.makedirs(custom_dir)
+      for name in names:
+        slug = name.replace(" ", "_").lower()
+        path = os.path.join(custom_dir, f"{slug}_persona.json")
+        with open(path, "w") as f:
+          json.dump({"name": name}, f)
+      self.assertEqual(
+          run._selection_order(names, "brecksville_ohio", tmp_dir), expected
+      )
+      self.assertEqual(run._selection_order(names, custom_dir), expected)
+
+  def test_too_many_agents_raises(self):
+    with tempfile.TemporaryDirectory() as tmp_dir:
+      with self.assertRaisesRegex(ValueError, "has only 100"):
+        run.run_experiment(
+            run.ExperimentConfig(
+                agents=20,
+                ticks=2,
+                population_offset=90,
+                output_dir=tmp_dir,
+                start_time="Thursday, January 1st, 7:00 AM",
+                embedder_type="dummy",
+                embedding_dimension=768,
+                engine_type="simultaneous",
+                personas_date="brecksville_ohio",
+                use_mock=True,
+            )
+        )
 
   def test_atlases_load_and_validate(self):
     atlases = atlas_loader.available_atlases()
@@ -138,7 +178,6 @@ class ConcordiaIslandEndToEndTest(absltest.TestCase):
     self.assertGreater(cog["agents"]["Olivia Welch"]["memory_count"], 50)
 
   def test_run_esa_pipeline(self):
-    _require_brecksville_personas(self)
     with tempfile.TemporaryDirectory() as tmp_dir:
       cfg = run.ExperimentConfig(
           agents=2,
@@ -179,7 +218,6 @@ class ConcordiaIslandEndToEndTest(absltest.TestCase):
     (no conversation driver) and nighttime GM turns advancing the daytime
     clock, which fast-forwarded runs far past --ticks.
     """
-    _require_brecksville_personas(self)
     with tempfile.TemporaryDirectory() as tmp_dir:
       cfg = run.ExperimentConfig(
           agents=4,
@@ -248,7 +286,6 @@ class ConcordiaIslandEndToEndTest(absltest.TestCase):
       self.assertEmpty(early_island)
 
   def test_consecutive_gms_island_x_and_marketplace(self):
-    _require_brecksville_personas(self)
     from examples.concordia_island import island_simulation  # pylint: disable=g-import-not-at-top
     from examples.concordia_island import mock_language_model  # pylint: disable=g-import-not-at-top
     from examples.concordia_island.sim import agents as agents_lib  # pylint: disable=g-import-not-at-top

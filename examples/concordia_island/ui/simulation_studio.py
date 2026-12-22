@@ -1235,7 +1235,7 @@ __PANEL_MAP__
           </div>
           <div>
             <label class="cfg-label">Agents: <span class="cfg-val" id="cfgAgentsV">20</span></label>
-            <input type="range" class="cfg-range" id="cfgAgents" min="1" max="1000" value="20" oninput="markCustom()">
+            <input type="range" class="cfg-range" id="cfgAgents" min="1" max="100" value="20" oninput="markCustom()">
           </div>
           <div>
             <label class="cfg-label">Ticks: <span class="cfg-val" id="cfgTicksV">112</span> <span style="color:var(--text-muted);font-weight:400;">(8 ticks = 1 day)</span></label>
@@ -1244,7 +1244,7 @@ __PANEL_MAP__
           <div>
             <label class="cfg-label">Population / Map</label>
             <select class="cfg-select" id="cfgPopulation" onchange="markCustom()">
-              <option value="brecksville">Brecksville, Ohio suburb (1,000 personas)</option>
+              <option value="brecksville">Brecksville, Ohio suburb (100 personas)</option>
             </select>
           </div>
           <div>

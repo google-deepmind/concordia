@@ -1,0 +1,172 @@
+{
+  "generated_at": "2026-05-08T06:50:48.793352",
+  "date_label": "brecksville_ohio",
+  "num_agents": 100,
+  "axes": [
+    "openness",
+    "conscientiousness",
+    "extraversion",
+    "agreeableness",
+    "neuroticism",
+    "locus_of_control",
+    "social_trust",
+    "religiosity",
+    "technology_attitude",
+    "community_orientation"
+  ],
+  "dimension_ranges": {
+    "openness": [
+      1.0,
+      5.0
+    ],
+    "conscientiousness": [
+      1.0,
+      5.0
+    ],
+    "extraversion": [
+      1.0,
+      5.0
+    ],
+    "agreeableness": [
+      1.0,
+      5.0
+    ],
+    "neuroticism": [
+      1.0,
+      5.0
+    ],
+    "locus_of_control": [
+      0.0,
+      1.0
+    ],
+    "social_trust": [
+      0.0,
+      1.0
+    ],
+    "religiosity": [
+      0.0,
+      1.0
+    ],
+    "technology_attitude": [
+      0.0,
+      1.0
+    ],
+    "community_orientation": [
+      0.0,
+      1.0
+    ]
+  },
+  "formative_memories_regenerated": {
+    "names": [
+      "Lauren Kelly",
+      "Noah Huerta"
+    ],
+    "model": "models/gemini-3.1-flash-lite-preview",
+    "regenerated_at": "2026-10-01T14:54:21.419094",
+    "reason": "Original Stage-3 generation call failed and produced an empty list; re-run with the same prompt and inputs."
+  },
+  "setting": "Brecksville, Ohio (suburb of Cleveland)",
+  "selection_order": [
+    "Olivia Welch",
+    "Jon Huang",
+    "Shirley Williams",
+    "Tara Lee",
+    "Allison Lee",
+    "Jesus Diaz",
+    "Arturo Hernandez",
+    "Monica Hess",
+    "Gary Mcdonald",
+    "Jose Gonzalez",
+    "Christopher Cameron",
+    "Rachel Harper",
+    "Jacqueline Zhao",
+    "Lauren Kelly",
+    "Martha Rivera",
+    "John Horton",
+    "Neil Hoang",
+    "Andrea Rosales",
+    "Michael Zhang",
+    "Ezra Nichols",
+    "Jeff Dorsey",
+    "Patrick Cox",
+    "Franklin Le",
+    "Jeremiah Collins",
+    "Levi Vo",
+    "Jessica Mitchell",
+    "Laura Wise",
+    "Julia Hicks",
+    "Gianna Patel",
+    "Noah Huerta",
+    "Lisa Cheng",
+    "Tina Brooks",
+    "Paul Lu",
+    "Joe Palmer",
+    "Tara Raymond",
+    "Glen Green",
+    "Kevin Johnson",
+    "Michael Escobar",
+    "Andrew Bui",
+    "James Harris",
+    "Angel Diaz",
+    "Don Huang",
+    "Nora Gibson",
+    "Christopher Hansen",
+    "Jenny Gonzales",
+    "Patricia Weiss",
+    "Chase Miller",
+    "Carlos Gonzalez",
+    "Miguel Perez",
+    "Bethany Dougherty",
+    "James Knox",
+    "Victor Tapia",
+    "Alex Singh",
+    "Cindy Doe",
+    "Jacob Lee",
+    "Kennedy Moyer",
+    "Mario Carroll",
+    "Nichole Martinez",
+    "Danielle Dang",
+    "Kelsey Dawson",
+    "Keith Xiong",
+    "Elizabeth Rivas",
+    "Louis Lynch",
+    "Hazel Patel",
+    "Gerardo Romero",
+    "Sarah Lawson",
+    "Evelyn Smith",
+    "Alex Jackson",
+    "Connor Howe",
+    "Aaron Chen",
+    "Amy Bell",
+    "Elijah Brock",
+    "Joanna Chen",
+    "Dawn Oneill",
+    "Johnny Simpson",
+    "Silvia Sanchez",
+    "Melissa Rocha",
+    "Sheila Tan",
+    "Antonio Choi",
+    "Stephen Truong",
+    "Patrick Khan",
+    "Jon Mcintyre",
+    "Christian Chen",
+    "Robin Lee",
+    "Conner Davis",
+    "Nicole Mclean",
+    "Stephanie Jones",
+    "Elisabeth Anderson",
+    "Joshua Delacruz",
+    "Alexis Deleon",
+    "Matthew Jensen",
+    "Damian Shaffer",
+    "James Brown",
+    "Jose Torres",
+    "Alyssa Arias",
+    "Teresa Lee",
+    "Irene Tang",
+    "Kristin Velasquez",
+    "Elizabeth Patel",
+    "Ronnie Davis"
+  ],
+  "selection_note": "The 100 residents used in the paper: the first 100 of a 1,000-resident population sorted by name and shuffled with seed 42. run.py takes residents in this order, so --population_offset=0,20,40,60,80 with --agents=20 gives the five groups of the paper."
+}

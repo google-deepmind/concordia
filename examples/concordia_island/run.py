@@ -46,8 +46,9 @@ Local fast verification with deterministic MockLanguageModel:
     --output_dir=/tmp/concordia_island_test_run
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 import datetime as datetime_mod
+import glob
 import importlib
 import json
 import os
@@ -525,11 +526,58 @@ def _setting_for_personas(
     return setting
   label = os.path.basename(os.path.normpath(personas_date)).lower()
   if "brecksville" in label or "ohio" in label:
-    # The bundled 1000-person Brecksville set uses the brecksville_1000 homes
+    # The bundled Brecksville set uses the brecksville_1000 homes
     # (millbrook_apts, ...) and public places.
     return "brecksville_1000"
   preset = locations.get_setting(label)
   return preset.name if preset else None
+
+
+def _selection_order(
+    names: Sequence[str], personas_date: str, personas_dir: str = ""
+) -> list[str]:
+  """Returns the order in which `--agents` and `--population_offset` pick names.
+
+  A persona set may fix the order with `selection_order` in its metadata.json.
+  The bundled Brecksville set does: it holds the paper's 100 residents out of a
+  population of 1,000, so shuffling only those 100 would regroup them. Other
+  sets are sorted by name and shuffled with a fixed seed.
+
+  Args:
+    names: The names of all loaded personas.
+    personas_date: Persona set label or path (as passed to `load_personas`).
+    personas_dir: Optional base directory the label is resolved against.
+
+  Raises:
+    ValueError: If `selection_order` does not list exactly the loaded personas.
+  """
+  # Same search order as `load_personas`. Only the directory the personas came
+  # from counts: a custom set must not pick up a bundled set's order.
+  for base in (
+      "",
+      personas_dir,
+      persona_generator.DEFAULT_PERSONAS_BASE_PATH,
+  ):
+    source = os.path.join(base, personas_date)
+    if os.path.isfile(source) and source.endswith(".json"):
+      break  # A JSON bundle has no metadata.json.
+    if not glob.glob(os.path.join(glob.escape(source), "*_persona.json")):
+      continue
+    meta_path = os.path.join(source, "metadata.json")
+    if os.path.isfile(meta_path):
+      with open(meta_path, "r", encoding="utf-8") as f:
+        order = json.load(f).get("selection_order")
+      if order:
+        if sorted(order) != sorted(names):
+          raise ValueError(
+              f"selection_order in {meta_path} does not list exactly the"
+              f" {len(names)} loaded personas."
+          )
+        return list(order)
+    break
+  shuffled = sorted(names)
+  random.Random(42).shuffle(shuffled)
+  return shuffled
 
 
 def run_experiment(config: ExperimentConfig) -> dict[str, Any]:
@@ -546,12 +594,11 @@ def run_experiment(config: ExperimentConfig) -> dict[str, Any]:
   laid_off_str = config.laid_off_agents
   laid_off_names = [n.strip() for n in laid_off_str.split(",") if n.strip()]
 
-  def _select_agents(all_agents, seed, num_agents, offset, laid_off_list):
+  def _select_agents(all_agents, num_agents, offset, laid_off_list):
     laid_off_configs = [cfg for cfg in all_agents if cfg.name in laid_off_list]
     remaining_agents = [
         cfg for cfg in all_agents if cfg.name not in laid_off_list
     ]
-    random.Random(seed).shuffle(remaining_agents)
     num_needed = num_agents - len(laid_off_configs)
     if num_needed < 0:
       raise ValueError(
@@ -616,20 +663,31 @@ def run_experiment(config: ExperimentConfig) -> dict[str, Any]:
       if agent.home_place and agent.home_place.startswith(prefix):
         agent.home_place = agent.home_place.replace(prefix, canonical, 1)
 
-  all_agents.sort(key=lambda a: a.name)
+  by_name = {a.name: a for a in all_agents}
+  all_agents = [
+      by_name[n]
+      for n in _selection_order(
+          list(by_name), personas_date, config.personas_dir
+      )
+  ]
   if laid_off_names:
     agent_configs = _select_agents(
         all_agents,
-        42,
         config.agents,
         config.population_offset,
         laid_off_names,
     )
   else:
-    random.Random(42).shuffle(all_agents)
     agent_configs = all_agents[
         config.population_offset : config.population_offset + config.agents
     ]
+  if len(agent_configs) < config.agents:
+    raise ValueError(
+        f"Requested {config.agents} agents at offset"
+        f" {config.population_offset}, but persona set {personas_date!r} has"
+        f" only {len(all_agents)}. To build a larger set, see"
+        " personas/README.md."
+    )
 
   logging.info(
       "Selected %d agents (offset=%d): %s",

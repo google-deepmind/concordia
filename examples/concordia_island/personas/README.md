@@ -108,8 +108,10 @@ places; `--setting` overrides it.
 
 ## Bundled set
 
-`populations/brecksville_ohio/` holds 1,000 Brecksville residents built with
-the same two steps (`--setting=ohio_suburb`). The formative memories of a few
-residents were regenerated afterwards; their names are listed under
+`populations/brecksville_ohio/` holds the paper's 100 Brecksville residents,
+drawn from a population of 1,000 built with the same two steps
+(`--setting=ohio_suburb`). `selection_order` in `metadata.json` fixes the order
+in which `run.py` picks them. The formative memories of two residents were
+regenerated afterwards; their names are listed under
 `formative_memories_regenerated` in `metadata.json`. That file predates the
 `setting_preset` key, so `run.py` infers `brecksville_1000` from the label.
