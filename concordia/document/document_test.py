@@ -13,6 +13,8 @@
 # limitations under the License.
 
 
+from unittest import mock
+
 from absl.testing import absltest
 from absl.testing import parameterized
 from concordia.document import document
@@ -165,6 +167,19 @@ class DocumentTest(parameterized.TestCase):
     copy = doc.copy()
     doc.append('three', tags=['c', 'd'])
     self.assertNotEqual(doc, copy)
+
+  def test_ne_different_type(self):
+    doc = document.Document()
+    doc.append('one', tags=['a', 'b'])
+    with self.subTest('none'):
+      self.assertNotEqual(doc, None)
+      self.assertIs(doc.__ne__(None), NotImplemented)
+    with self.subTest('string'):
+      self.assertNotEqual(doc, 'one')
+      self.assertIs(doc.__ne__('one'), NotImplemented)
+    with self.subTest('not_implemented_delegation'):
+      self.assertIs(doc.__ne__(mock.ANY), NotImplemented)
+      self.assertIs(doc != mock.ANY, False)
 
   def test_new(self):
     doc = document.Document()
