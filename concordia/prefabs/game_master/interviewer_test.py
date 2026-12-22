@@ -14,6 +14,10 @@
 
 """Tests for the interviewer game master prefab."""
 
+import json
+import os
+import tempfile
+
 from absl.testing import absltest
 from concordia.contrib.data.questionnaires import base_questionnaire
 from concordia.language_model import no_language_model
@@ -99,6 +103,81 @@ def _build_simulation(players=_PLAYERS):
 
 
 class InterviewerTest(absltest.TestCase):
+
+  def test_play_writes_a_checkpoint_that_can_be_restored(self):
+    """Non-JSON prefab params are skipped on save and recovered on restore."""
+    with tempfile.TemporaryDirectory() as path:
+      simulation = _build_simulation(_PLAYERS)
+
+      simulation.play(checkpoint_path=path)
+      original = simulation.game_masters[0].get_component(
+          'questionnaire'
+      ).get_answers()
+
+      files = sorted(f for f in os.listdir(path) if f.endswith('.json'))
+      self.assertNotEmpty(files)
+      with open(os.path.join(path, files[-1]), encoding='utf-8') as f:
+        checkpoint = json.load(f)
+      gm_state = checkpoint['game_masters']['interviewer']
+      self.assertNotIn('questionnaires', gm_state['entity_params'])
+      self.assertEqual(
+          gm_state['entity_params']['player_names'], list(_PLAYERS)
+      )
+
+      restored = _build_simulation(_PLAYERS)
+      restored.load_from_checkpoint(checkpoint)
+      answers = restored.game_masters[0].get_component(
+          'questionnaire'
+      ).get_answers()
+      # Asynchronous.run_loop checkpoints from entities[0] (_PLAYERS[0]), so
+      # _PLAYERS[0] is guaranteed to have answers in the final checkpoint while
+      # other players may have fewer (or zero) depending on thread scheduling.
+      self.assertIn('mood', answers[_PLAYERS[0]])
+      self.assertNotEmpty(answers[_PLAYERS[0]]['mood'])
+      for name in _PLAYERS:
+        for question_id, answer in answers[name].get('mood', {}).items():
+          self.assertEqual(original[name]['mood'][question_id], answer)
+
+  def test_load_from_checkpoint_rebuilds_missing_game_master_from_config(self):
+    """Restoring a missing GM recovers non-JSON params from config.instances."""
+    with tempfile.TemporaryDirectory() as path:
+      simulation = _build_simulation(_PLAYERS)
+      simulation.play(checkpoint_path=path)
+      original = simulation.game_masters[0].get_component(
+          'questionnaire'
+      ).get_answers()
+
+      files = sorted(f for f in os.listdir(path) if f.endswith('.json'))
+      with open(os.path.join(path, files[-1]), encoding='utf-8') as f:
+        checkpoint = json.load(f)
+
+      restored = _build_simulation(_PLAYERS)
+      restored.game_masters.clear()
+      restored.load_from_checkpoint(checkpoint)
+
+      self.assertLen(restored.game_masters, 1)
+      answers = restored.game_masters[0].get_component(
+          'questionnaire'
+      ).get_answers()
+      self.assertIn('mood', answers[_PLAYERS[0]])
+      self.assertNotEmpty(answers[_PLAYERS[0]]['mood'])
+      for name in _PLAYERS:
+        for question_id, answer in answers[name].get('mood', {}).items():
+          self.assertEqual(original[name]['mood'][question_id], answer)
+
+  def test_json_safe_params_omits_nested_mapping_with_non_json_values(self):
+    """Nested mappings with non-JSON values are omitted from saved params."""
+    params = {
+        'name': 'Alice',
+        'nested_json': {'a': 1, 'b': ['x', 'y']},
+        'extra_components': {'custom': object()},
+        'questionnaires': [_make_questionnaire()],
+    }
+    safe = questionnaire_simulation._json_safe_params(params)
+    self.assertEqual(
+        safe,
+        {'name': 'Alice', 'nested_json': {'a': 1, 'b': ['x', 'y']}},
+    )
 
   def test_questionnaire_simulation_collects_and_scores_every_answer(self):
     simulation = _build_simulation(_PLAYERS)
