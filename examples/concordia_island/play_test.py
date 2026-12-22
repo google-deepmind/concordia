@@ -19,7 +19,9 @@ import time
 
 from absl.testing import absltest
 from concordia.associative_memory import basic_associative_memory
+from concordia.components.agent import action_spec_ignored
 from concordia.environment import engine
+from concordia.language_model import no_language_model
 from concordia.typing import entity
 from examples.concordia_island import human_player
 from examples.concordia_island import play
@@ -37,6 +39,10 @@ class PlayTest(absltest.TestCase):
   def setUp(self):
     super().setUp()
     self.human, self.other, self.remote = self.cast
+    work_place = self.human.work_place
+    self.assertIsNotNone(work_place)
+    self.assertEqual(self.other.work_place, work_place)
+    self.work_place = work_place
     self.session = human_player.Session(
         self.human.name,
         self.human.original_backstory,
@@ -60,7 +66,7 @@ class PlayTest(absltest.TestCase):
         params={
             'name': self.human.name,
             'home_place': self.human.home_place,
-            'work_place': self.human.work_place,
+            'work_place': self.work_place,
             'personality': self.human.personality,
             'backstory': self.human.original_backstory,
             'formative_memories': self.human.formative_memories,
@@ -68,7 +74,7 @@ class PlayTest(absltest.TestCase):
         }
     )
     agent = prefab.build(
-        model=None,
+        model=no_language_model.NoLanguageModel(),
         memory_bank=basic_associative_memory.AssociativeMemoryBank(
             sentence_embedder=play._embed
         ),
@@ -85,10 +91,11 @@ class PlayTest(absltest.TestCase):
         'MovementDecision',
         'PersonBySituation',
     )
-    labels = {name: components[name].get_pre_act_label() for name in cognitive}
-    labels['ExperienceReflection'] = components[
-        'ExperienceReflection'
-    ].get_pre_act_label()
+    labels = {}
+    for name in (*cognitive, 'ExperienceReflection'):
+      component = components[name]
+      self.assertIsInstance(component, action_spec_ignored.ActionSpecIgnored)
+      labels[name] = component.get_pre_act_label()
     pending = self.pool.submit(
         acting.get_action_attempt, labels, entity.DEFAULT_ACTION_SPEC
     )
@@ -101,14 +108,13 @@ class PlayTest(absltest.TestCase):
         str(reflection['tick_count']), sections['ExperienceReflection']
     )
     self.assertIn(str(reflection['results']), sections['ExperienceReflection'])
-    action = f'Walk to {self.human.work_place}.'
+    action = f'Walk to {self.work_place}.'
     self.session.submit(turn['turn_id'], action)
     self.assertEqual(pending.result(timeout=5), action)
 
   def test_cast(self):
     self.assertEqual(self.human.name, 'Debra White')
     self.assertLen({p.name for p in self.cast}, len(self.cast))
-    self.assertEqual(self.other.work_place, self.human.work_place)
     with self.assertRaisesRegex(ValueError, 'Unknown resident'):
       play.residents('', len(self.cast))
     with self.assertRaisesRegex(ValueError, 'agents'):
@@ -118,8 +124,8 @@ class PlayTest(absltest.TestCase):
     self.session.set_scene(
         '',
         {
-            self.human.name: self.human.work_place,
-            self.other.name: self.other.work_place,
+            self.human.name: self.work_place,
+            self.other.name: self.work_place,
             self.remote.name: self.remote.home_place,
         },
     )
@@ -134,8 +140,8 @@ class PlayTest(absltest.TestCase):
     self.session.set_scene(
         '',
         {
-            self.human.name: self.human.work_place,
-            self.other.name: self.other.work_place,
+            self.human.name: self.work_place,
+            self.other.name: self.work_place,
             self.remote.name: self.remote.home_place,
         },
     )
@@ -143,7 +149,7 @@ class PlayTest(absltest.TestCase):
         '',
         {
             self.human.name: self.human.home_place,
-            self.other.name: self.other.work_place,
+            self.other.name: self.work_place,
         },
         tick=1,
     )
@@ -186,7 +192,7 @@ class PlayTest(absltest.TestCase):
     action = self._turn()
     self.assertEqual(action['kind'], 'action')
     self.assertIn(self.human.name, action['prompt'])
-    plan = f'1. Walk to {self.human.work_place}.'
+    plan = f'1. Walk to {self.work_place}.'
     self.session.submit(action['turn_id'], plan)
     self.assertEqual(pending.result(timeout=5), plan)
 
@@ -198,7 +204,7 @@ class PlayTest(absltest.TestCase):
     self.assertEqual(speech['kind'], 'dialogue')
     with self.assertRaises(ValueError):
       self.session.submit(action['turn_id'], plan)
-    line = f'I work at {self.human.work_place}.'
+    line = f'I work at {self.work_place}.'
     self.session.submit(speech['turn_id'], line)
     self.assertEqual(pending.result(timeout=5), line)
     self.assertIn(line, self.session.snapshot()['observations'][-1])
@@ -207,14 +213,14 @@ class PlayTest(absltest.TestCase):
     state = conversation.AsyncConversationState([p.name for p in self.cast])
     state.observe_live(self.human.name, self.session.observe)
     state.create_conversation(
-        (self.remote.name, self.other.name), self.other.work_place, max_turns=1
+        (self.remote.name, self.other.name), self.work_place, max_turns=1
     )
     self.assertTrue(
         state.add_utterance(self.remote.name, self.remote.original_backstory)
     )
     self.assertEmpty(self.session.snapshot()['observations'])
     state.create_conversation(
-        (self.human.name, self.other.name), self.human.work_place, max_turns=2
+        (self.human.name, self.other.name), self.work_place, max_turns=2
     )
     self.assertIn(self.other.name, state.get_dialogue_context(self.human.name))
     self.assertTrue(
