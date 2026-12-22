@@ -160,9 +160,9 @@ class ProfilerContext:
     """
     with self._lock:
       return {
-          'timings': dict(self._timings),
+          'timings': {k: list(v) for k, v in self._timings.items()},
           'counters': dict(self._counters),
-          'values': dict(self._values),
+          'values': {k: list(v) for k, v in self._values.items()},
       }
 
   @contextlib.contextmanager
