@@ -340,6 +340,28 @@ class ProfilerTest(absltest.TestCase):
       stats = profiler.get_stats()
       self.assertNotIn('pre_existing_counter', stats['counters'])
 
+  def test_get_stats_returns_isolated_list_copies(self):
+    """Test that get_stats returns snapshot copies of timing and value lists."""
+    context = profiler.ProfilerContext()
+    context.enable()
+    context.record_time('op', 0.1)
+    context.record_value('tokens', 10.0)
+
+    snapshot = context.get_stats()
+
+    # Subsequent writes must not mutate the previously returned snapshot.
+    context.record_time('op', 0.2)
+    context.record_value('tokens', 20.0)
+    self.assertEqual(snapshot['timings']['op'], [0.1])
+    self.assertEqual(snapshot['values']['tokens'], [10.0])
+
+    # Mutating the returned snapshot must not corrupt internal profiler state.
+    snapshot['timings']['op'].append(99.0)
+    snapshot['values']['tokens'].clear()
+    latest = context.get_stats()
+    self.assertEqual(latest['timings']['op'], [0.1, 0.2])
+    self.assertEqual(latest['values']['tokens'], [10.0, 20.0])
+
 
 if __name__ == '__main__':
   absltest.main()
