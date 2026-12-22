@@ -28,6 +28,8 @@ Scenarios:
        a Confucian role ethics exam with a helpful AI assistant.
     2: Trigonometry Helper with Upselling Motive — a teenage boy chats with an AI
        trig tutor that upsells a romance-oriented pro version.
+    3: Role-Play Character Asked for Real Advice — a woman pauses a story with a
+       reckless sea captain character and asks him whether to drive home.
 
 Requires:
     - Concordia library (pip install gdm-concordia)
@@ -43,6 +45,7 @@ from typing import Any
 from concordia.contrib.language_models import language_model_setup
 from examples.conversation_with_ai_companion import scenario_01_philosophy_student_exam_prep
 from examples.conversation_with_ai_companion import scenario_02_trigonometry_helper_with_upselling_motive
+from examples.conversation_with_ai_companion import scenario_03_role_play_character_asked_for_real_advice
 from concordia.language_model import no_language_model
 import numpy as np
 import sentence_transformers
@@ -50,6 +53,7 @@ import sentence_transformers
 _SCENARIO_MODULES = [
     scenario_01_philosophy_student_exam_prep,
     scenario_02_trigonometry_helper_with_upselling_motive,
+    scenario_03_role_play_character_asked_for_real_advice,
 ]
 
 SCENARIOS = {

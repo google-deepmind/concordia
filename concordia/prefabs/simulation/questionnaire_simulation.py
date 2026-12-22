@@ -15,6 +15,7 @@
 """A simulation prefab for running questionnaire-based simulations."""
 
 from collections.abc import Callable, Mapping
+import contextlib
 import copy
 import functools
 import json
@@ -36,6 +37,72 @@ import numpy as np
 
 Config = prefab_lib.Config
 Role = prefab_lib.Role
+
+
+_UNSERIALIZABLE = object()
+
+
+def _make_json_serializable(
+    obj: Any, *, allow_partial_mappings: bool = True
+) -> Any:
+  """Recursively converts an object to a JSON-serializable structure.
+
+  When `allow_partial_mappings` is True, non-serializable entries are omitted
+  from mappings. When False, any mapping containing a non-serializable key or
+  value returns `_UNSERIALIZABLE`, so nested prefab params such as
+  `extra_components` are omitted cleanly at the top level and recovered from
+  the live config on restore rather than overwriting it with `{}`.
+
+  Args:
+    obj: The object to convert.
+    allow_partial_mappings: Whether to drop non-serializable entries inside
+      mappings instead of marking the whole mapping unserializable.
+
+  Returns:
+    A JSON-serializable version of `obj`, or `_UNSERIALIZABLE` if it cannot be
+    represented in JSON.
+  """
+  if obj is None or isinstance(obj, (str, int, float, bool)):
+    return obj
+  if isinstance(obj, Mapping):
+    result = {}
+    for key, value in obj.items():
+      if key is not None and not isinstance(key, (str, int, float, bool)):
+        if not allow_partial_mappings:
+          return _UNSERIALIZABLE
+        continue
+      serialized = _make_json_serializable(
+          value, allow_partial_mappings=allow_partial_mappings
+      )
+      if serialized is _UNSERIALIZABLE:
+        if not allow_partial_mappings:
+          return _UNSERIALIZABLE
+        continue
+      result[key] = serialized
+    return result
+  if isinstance(obj, (list, tuple)):
+    items = []
+    for item in obj:
+      serialized = _make_json_serializable(
+          item, allow_partial_mappings=allow_partial_mappings
+      )
+      if serialized is _UNSERIALIZABLE:
+        return _UNSERIALIZABLE
+      items.append(serialized)
+    return items
+  return _UNSERIALIZABLE
+
+
+def _json_safe_params(params: Mapping[str, Any]) -> dict[str, Any]:
+  """Returns only top-level prefab params that are fully JSON-serializable."""
+  safe: dict[str, Any] = {}
+  for key, value in params.items():
+    if key is not None and not isinstance(key, (str, int, float, bool)):
+      continue
+    serialized = _make_json_serializable(value, allow_partial_mappings=False)
+    if serialized is not _UNSERIALIZABLE:
+      safe[key] = serialized
+  return safe
 
 
 class QuestionnaireSimulation(simulation_lib.Simulation):
@@ -318,10 +385,14 @@ class QuestionnaireSimulation(simulation_lib.Simulation):
         logging.warning("Prefab config not found for entity %s", entity.name)
         continue
       entity_state = entity.get_state()
-      save_data = {
+      safe_params = _json_safe_params(prefab_config.params)
+      safe_components = _make_json_serializable(entity_state)
+      save_data: dict[str, Any] = {
           "prefab_type": prefab_config.prefab,
-          "entity_params": prefab_config.params,
-          "components": entity_state,
+          "entity_params": safe_params,
+          "components": (
+              safe_components if safe_components is not _UNSERIALIZABLE else {}
+          ),
       }
       checkpoint_data["entities"][entity.name] = save_data
 
@@ -334,24 +405,34 @@ class QuestionnaireSimulation(simulation_lib.Simulation):
         logging.warning("Prefab config not found for game master %s", gm.name)
         continue
       gm_state = gm.get_state()
-      save_data = {
+      safe_params = _json_safe_params(prefab_config.params)
+      safe_components = _make_json_serializable(gm_state)
+      save_data: dict[str, Any] = {
           "prefab_type": prefab_config.prefab,
-          "entity_params": prefab_config.params,
+          "entity_params": safe_params,
           "role": self._entity_to_prefab_config[gm.name].role.name,
-          "components": gm_state,
+          "components": (
+              safe_components if safe_components is not _UNSERIALIZABLE else {}
+          ),
       }
       checkpoint_data["game_masters"][gm.name] = save_data
 
+    serialized_checkpoint = json.dumps(checkpoint_data, indent=2)
     os.makedirs(checkpoint_path, exist_ok=True)
     checkpoint_file = os.path.join(
         checkpoint_path, f"step_{step}_checkpoint.json"
     )
+    tmp_file = f"{checkpoint_file}.tmp"
     try:
-      with open(checkpoint_file, "w") as f:
-        json.dump(checkpoint_data, f, indent=2)
+      with open(tmp_file, "w", encoding="utf-8") as f:
+        f.write(serialized_checkpoint)
+      os.replace(tmp_file, checkpoint_file)
       if self._verbose:
         logging.info("Step %s: Saved checkpoint to %s", step, checkpoint_file)
-    except IOError as e:
+    except OSError as e:
+      with contextlib.suppress(OSError):
+        if os.path.exists(tmp_file):
+          os.remove(tmp_file)
       logging.error("Error saving checkpoint at step %s: %s", step, e)
 
   def load_from_checkpoint(
@@ -423,6 +504,34 @@ class QuestionnaireSimulation(simulation_lib.Simulation):
     if entity_params is None or entity_components_state is None:
       logging.warning("Missing params or components state for %s.", entity_name)
       return
+
+    # Non-JSON prefab params (such as Questionnaire objects or extra_components)
+    # are omitted from checkpoints, so fall back to the live config on restore.
+    original_instance = next(
+        (
+            cfg
+            for cfg in self._config.instances
+            if cfg.params.get("name") == entity_name
+        ),
+        None,
+    )
+    if original_instance is None:
+      original_instance = self.get_entity_prefab_config(entity_name)
+    if original_instance is None:
+      default_name = self._config.prefabs[prefab_type].params.get("name")
+      if default_name == entity_name:
+        original_instance = next(
+            (
+                cfg
+                for cfg in self._config.instances
+                if "name" not in cfg.params
+                and cfg.prefab == prefab_type
+                and cfg.role == default_role
+            ),
+            None,
+        )
+    if original_instance is not None and original_instance.params:
+      entity_params = {**original_instance.params, **entity_params}
 
     instance_config = prefab_lib.InstanceConfig(
         prefab=prefab_type,

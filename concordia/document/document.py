@@ -73,7 +73,10 @@ class Document:
 
   def __ne__(self, other):
     """Returns True if other is not a Document or has different contents."""
-    return not self.__eq__(other)
+    eq = self.__eq__(other)
+    if eq is NotImplemented:
+      return NotImplemented
+    return not eq
 
   def contents(self) -> tuple[Content, ...]:
     """Returns the contents in the document."""

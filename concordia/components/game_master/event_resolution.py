@@ -229,9 +229,17 @@ class EventResolution(
                 'comma-separated list of entity names.'
             )
         )
-        observer_names = observer_names_str.split(',')
-        for name in observer_names:
-          make_observation.add_to_queue(name.strip(' .,'), event_statement)
+        # Compare names without surrounding punctuation on both sides: "Jack."
+        # is the player "Jack", but the period in "Sam K." is part of the name.
+        player_names = {
+            name.strip(' .,'): name
+            for name in make_observation.get_player_names()
+        }
+        for name in observer_names_str.split(','):
+          name = name.strip(' .,')
+          make_observation.add_to_queue(
+              player_names.get(name, name), event_statement
+          )
 
         observers_prompt_to_log = observers_prompt.view().text()
 
