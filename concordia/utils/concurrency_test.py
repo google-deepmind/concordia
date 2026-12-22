@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import asyncio
+import collections.abc
 from concurrent import futures
 import contextlib
 import functools
@@ -156,6 +157,7 @@ class ConcurrencyTest(absltest.TestCase):
       self.assertEqual(key, 'first')
       self.assertEqual(future.result(), 'ok')
       self.assertTrue(second_started.wait(timeout=2))
+      assert isinstance(gen, collections.abc.Generator)
       gen.close()
       release.set()
     self.assertFalse(queued_ran.is_set())
