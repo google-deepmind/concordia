@@ -99,8 +99,13 @@ def _as_completed(
 
   if executor is not None:
     key_by_future = submit_tasks(executor)
-    for future in futures.as_completed(key_by_future, timeout=timeout):
-      yield key_by_future[future], future
+    try:
+      for future in futures.as_completed(key_by_future, timeout=timeout):
+        yield key_by_future[future], future
+    finally:
+      for future in key_by_future:
+        if not future.done():
+          future.cancel()
   else:
     if max_workers is None or max_workers > len(tasks):
       max_workers = len(tasks)

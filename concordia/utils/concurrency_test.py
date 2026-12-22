@@ -128,6 +128,58 @@ class ConcurrencyTest(absltest.TestCase):
     )
     self.assertEqual(results, ['a', 'b', 'c'])
 
+  def test_shared_executor_cancels_queued_tasks_on_early_exit(self):
+    queued_ran = threading.Event()
+    second_started = threading.Event()
+    release = threading.Event()
+
+    def first_task():
+      return 'ok'
+
+    def second_blocker():
+      second_started.set()
+      release.wait(timeout=2)
+
+    def queued_task():
+      queued_ran.set()
+
+    with futures.ThreadPoolExecutor(max_workers=1) as executor:
+      gen = concurrency._as_completed(
+          {
+              'first': first_task,
+              'second': second_blocker,
+              'queued': queued_task,
+          },
+          executor=executor,
+      )
+      key, future = next(gen)
+      self.assertEqual(key, 'first')
+      self.assertEqual(future.result(), 'ok')
+      self.assertTrue(second_started.wait(timeout=2))
+      gen.close()
+      release.set()
+    self.assertFalse(queued_ran.is_set())
+
+  def test_shared_executor_cancels_queued_tasks_on_timeout(self):
+    queued_ran = threading.Event()
+    release = threading.Event()
+
+    def slow_task():
+      release.wait(timeout=2)
+
+    def queued_task():
+      queued_ran.set()
+
+    with futures.ThreadPoolExecutor(max_workers=1) as executor:
+      with self.assertRaises(TimeoutError):
+        concurrency.run_tasks(
+            {'slow': slow_task, 'queued': queued_task},
+            timeout=0.05,
+            executor=executor,
+        )
+      release.set()
+    self.assertFalse(queued_ran.is_set())
+
 
 class RunDynamicTasksTest(absltest.TestCase):
 
