@@ -20,6 +20,7 @@ from absl.testing import absltest
 from absl.testing import parameterized
 from concordia.components.agent import memory as memory_component
 from concordia.components.game_master import event_resolution
+from concordia.components.game_master import make_observation
 from concordia.components.game_master import next_acting
 from concordia.typing import entity as entity_lib
 
@@ -138,6 +139,78 @@ class EventResolutionFilteringTest(parameterized.TestCase):
 
     self.assertEqual(component.get_putative_action(), expected_action)
     self.assertEqual(component.get_active_entity_name(), active_player)
+
+
+class EventResolutionNotifyObserversTest(parameterized.TestCase):
+  """Tests that events are queued for the observers named by the model."""
+
+  @parameterized.named_parameters(
+      dict(
+          testcase_name='name_ends_in_period',
+          answer='Alice, Sam K.',
+          expected_observers=['Alice', 'Sam K.'],
+      ),
+      dict(
+          testcase_name='name_ends_in_period_before_comma',
+          answer='Sam K., Alice',
+          expected_observers=['Alice', 'Sam K.'],
+      ),
+      dict(
+          testcase_name='model_omits_period_of_name',
+          answer='Alice, Sam K',
+          expected_observers=['Alice', 'Sam K.'],
+      ),
+      dict(
+          testcase_name='sentence_ends_in_period',
+          answer='Sam K., Alice.',
+          expected_observers=['Alice', 'Sam K.'],
+      ),
+      dict(
+          testcase_name='unknown_name_is_still_queued',
+          answer='Alice, Bob.',
+          expected_observers=['Alice', 'Bob'],
+      ),
+      dict(
+          testcase_name='all_players',
+          answer='All.',
+          expected_observers=['Alice', 'Sam K.'],
+      ),
+  )
+  def test_queues_event_under_player_name(self, answer, expected_observers):
+    mock_model = mock.MagicMock()
+    mock_model.sample_text.return_value = answer
+    mock_memory = mock.MagicMock(spec=memory_component.Memory)
+    mock_memory.scan.return_value = [f'{PUTATIVE_EVENT_TAG} Alice: Action A']
+    mock_next_acting = mock.MagicMock(spec=next_acting.NextActing)
+    mock_next_acting.get_currently_active_player.return_value = 'Alice'
+    queue = make_observation.ObservationQueue()
+    observations = make_observation.MakeObservation(
+        model=mock_model,
+        player_names=['Alice', 'Sam K.'],
+        external_queue=queue,
+    )
+
+    mock_entity = mock.MagicMock()
+    mock_entity.get_component.side_effect = lambda key, type_: {
+        memory_component.DEFAULT_MEMORY_COMPONENT_KEY: mock_memory,
+        next_acting.DEFAULT_NEXT_ACTING_COMPONENT_KEY: mock_next_acting,
+        make_observation.DEFAULT_MAKE_OBSERVATION_COMPONENT_KEY: observations,
+    }.get(key)
+
+    component = event_resolution.EventResolution(
+        model=mock_model,
+        event_resolution_steps=[],
+        notify_observers=True,
+    )
+    component.set_entity(mock_entity)
+    component.pre_act(
+        entity_lib.ActionSpec(
+            call_to_action='test',
+            output_type=entity_lib.OutputType.RESOLVE,
+        )
+    )
+
+    self.assertCountEqual(queue.get_all(), expected_observers)
 
 
 class SendEventToRelevantPlayersTest(absltest.TestCase):
