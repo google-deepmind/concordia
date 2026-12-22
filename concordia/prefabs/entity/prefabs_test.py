@@ -51,6 +51,22 @@ def _embedder(text: str):
   return np.random.rand(3)
 
 
+class _RecordingModel(no_language_model.NoLanguageModel):
+  """Records every prompt it is given."""
+
+  def __init__(self):
+    super().__init__()
+    self.prompts = []
+
+  def sample_text(self, prompt, **kwargs):
+    self.prompts.append(prompt)
+    return super().sample_text(prompt, **kwargs)
+
+  def sample_choice(self, prompt, responses, **kwargs):
+    self.prompts.append(prompt)
+    return super().sample_choice(prompt, responses, **kwargs)
+
+
 class EntityPrefabsTest(parameterized.TestCase):
 
   @parameterized.named_parameters(
@@ -88,6 +104,24 @@ class EntityPrefabsTest(parameterized.TestCase):
     # Speech action
     action = entity.act(action_spec=SPEECH_ACTION_SPEC)
     self.assertIsInstance(action, str)
+
+  @parameterized.named_parameters((name, name) for name in AGENT_FACTORIES)
+  def test_prompt_has_no_bare_label_line(self, entity_name: str):
+    model = _RecordingModel()
+    entity_config = AGENT_FACTORIES[entity_name].Entity(
+        params=dict(name=ENTITY_NAME, goal='learn to play a game.'),
+    )
+    entity = entity_config.build(
+        model=model,
+        memory_bank=basic_associative_memory.AssociativeMemoryBank(
+            sentence_embedder=_embedder
+        ),
+    )
+    entity.observe('foo')
+    entity.act(action_spec=SPEECH_ACTION_SPEC)
+    self.assertNotEmpty(model.prompts)
+    for prompt in model.prompts:
+      self.assertNotIn(':', prompt.splitlines())
 
 
 if __name__ == '__main__':
