@@ -43,7 +43,7 @@ Usage:
   4. Call create_conversation() to start a dialogue between two agents
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 import dataclasses
 import datetime
 import logging
@@ -136,6 +136,21 @@ class AsyncConversationState(entity_component.ContextComponent):
     self._player_to_conv: dict[str, int] = {}
     self._completed_pairs: dict[frozenset[str], int] = {}
     self._last_seen_index: dict[str, int] = {}
+    self._live_observers: dict[str, Callable[[str], None]] = {}
+
+  def observe_live(self, player: str, observe: Callable[[str], None]) -> None:
+    """Deliver other speakers' lines immediately, including the closing turn.
+
+    Register before play. The callback runs under the conversation lock and
+    must only enqueue observations, never wait for input or call the engine.
+    Live players still receive the usual preamble on their first turn.
+
+    Args:
+      player: Name of the participant who should hear live dialogue.
+      observe: Nonblocking callback receiving each line of speech.
+    """
+    with self._lock:
+      self._live_observers[player] = observe
 
   def pre_act(
       self,
@@ -307,6 +322,9 @@ class AsyncConversationState(entity_component.ContextComponent):
         return False
 
       conv.utterances.append((player_name, text))
+      for listener in conv.participants:
+        if listener != player_name and listener in self._live_observers:
+          self._live_observers[listener](f'{player_name}: "{text}"')
       conv.turn = (conv.turn + 1) % len(conv.participants)
 
       if len(conv.utterances) >= conv.max_turns:
@@ -464,6 +482,9 @@ class AsyncConversationState(entity_component.ContextComponent):
               f' at {conv.location}.'
           )
         return '\n'.join(lines)
+
+      if player_name in self._live_observers:
+        return ''  # Already delivered by add_utterance.
 
       # Deliver exactly one unseen utterance per call.
       last_seen = self._last_seen_index[seen_key]

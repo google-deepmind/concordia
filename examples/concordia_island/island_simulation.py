@@ -29,6 +29,7 @@ from concordia.language_model import language_model
 from concordia.prefabs.simulation import generic as simulation
 from concordia.typing import prefab as prefab_lib
 
+from examples.concordia_island import human_player
 from examples.concordia_island.prefabs import esa_island_entity
 from examples.concordia_island.prefabs import island_convo_entity
 from examples.concordia_island.prefabs import island_entity
@@ -325,6 +326,7 @@ class IslandConcordiaSimulation:
       economic_profiles: dict[str, Any] | None = None,
       laid_off_agents: Sequence[str] = (),
       clock: Any | None = None,
+      player_session: human_player.Session | None = None,
   ):
     from examples.concordia_island.sim import economic_profile as econ_prof_lib  # pylint: disable=g-import-not-at-top
 
@@ -384,6 +386,10 @@ class IslandConcordiaSimulation:
         mutable_params["tick_interval_minutes"] = tick_interval_minutes
         mutable_params["experience_sampling"] = experience_sampling
         mutable_params["big_five"] = big_five
+        if player_session and mutable_params["name"] == player_session.name:
+          if agent_prefab not in ("esa", "entity", "rational", "minimal"):
+            raise ValueError(f"Unsupported player prefab: {agent_prefab!r}")
+          mutable_params["player_session"] = player_session
       instance.params = mutable_params
 
     if engine_type == "sequential":

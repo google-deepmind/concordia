@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>Concordia Island 3D</title>
 <style>
   html,body{margin:0;height:100%;background:#0b1020;font-family:'Inter','Nunito',system-ui,-apple-system,sans-serif;color:#e8ecf3;overflow:hidden;user-select:none}
@@ -102,11 +104,79 @@
   #dataLegend{position:fixed;right:16px;bottom:84px;background:rgba(14,19,36,.92);backdrop-filter:blur(8px);border:1.5px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 13px;font-size:12px;line-height:1.5;z-index:12;display:none;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
   .dl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:3px}
   .dl-sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:middle}
+  /* Play shares the scene and camera, but not replay inspection or scrubbing. */
+  body.play { --drawer: clamp(350px, 33vw, 450px); }
+  body.play :is(#tl,#panel,#povSel,#dataModeSel,#btnIndoor,#btnClean,#btnIso,#btnDowntown,#btnCrowd,#btnPrompt) { display:none!important; }
+  body.play #bar { left:16px; bottom:16px; transform:none; max-width:calc(100vw - var(--drawer) - 72px); overflow:auto; }
+  body.play #camPad { bottom:78px; }
+  body.play #hud { max-width:calc(100vw - var(--drawer) - 72px); }
+  #playHud { position:fixed; top:14px; bottom:14px; right:14px; width:var(--drawer); z-index:20;
+    background:rgba(12,20,39,.96); border:1px solid #ffffff30; border-radius:16px; overflow:auto;
+    box-shadow:0 10px 36px #0005; font-size:13px; line-height:1.5; user-select:text; overflow-wrap:anywhere; }
+  #playHud header { background:linear-gradient(125deg,#0a423c,#121f38); border-bottom:1px solid #ffffff22; padding:14px; }
+  #playHud h2 { margin:0; font-size:17px; }
+  #playHud h3 { margin:14px 0 5px; font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:#abbddd; }
+  #playHud .row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; }
+  #playHud .sub { margin:6px 0 10px; font-size:12px; color:#ccdbef; }
+  #playHud input { vertical-align:middle; accent-color:#34d399; }
+  #playHud button:disabled { opacity:.55; cursor:default; }
+  #phStatusPill { background:#1e293b; border-radius:20px; padding:4px 10px; font-size:11px; font-weight:800; letter-spacing:.04em; }
+  #phStatusPill.ready { background:#065f46; color:#a7f3d0; border:1px solid #34d399; }
+  #playHud .contents { padding:12px 14px 16px; }
+  #playHud details { background:#ffffff08; border:1px solid #ffffff1a; border-radius:10px; margin-bottom:6px; }
+  #playHud summary { cursor:pointer; padding:7px 10px; color:#d7e3f8; font-weight:650; }
+  #playHud summary:hover { color:white; }
+  #playHud .text, #phPrompt, #playErr { white-space:pre-wrap; overflow:auto; max-height:22vh; padding:8px 10px; }
+  #playHud .text { border-top:1px solid #ffffff17; color:#dbeafe; font-size:12px; }
+  #phPrompt { display:block; background:#0e749040; border:1px solid #38bdf87a; border-radius:10px; }
+  #phInput { width:100%; box-sizing:border-box; resize:vertical; min-height:75px; max-height:25vh; margin:9px 0;
+    font:inherit; color:white; background:#080f20; border:1px solid #657491; border-radius:10px; padding:10px; }
+  #phInput:focus { outline:2px solid #34d399; }
+  #phSubmit { background:#047857; color:white; padding:9px 18px; border:1px solid #34d399; }
+  #phSubmit:enabled:hover { background:#059669; }
+  #playErr:not(:empty) { color:#fecaca; background:#450a0a; margin:10px; border-radius:10px; }
+  @media(max-width:850px) {
+    body.play { --drawer:0px; }
+    #playHud { top:44vh; right:5px; left:5px; bottom:5px; width:auto; }
+    body.play #bar, body.play #camPad .k { display:none; }
+    body.play #camPad { bottom:57vh; left:5px; max-width:calc(100vw - 38px); overflow:auto; }
+    body.play #hud { top:5px; left:5px; padding:6px 10px; }
+    body.play #hud h1 { font-size:14px; }
+  }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div class="hud" id="hud"><h1>Concordia Island 3D</h1><div>loading atlas + history…</div></div>
+<aside id="playHud" aria-label="Play Mode" hidden>
+  <header>
+    <div class="row">
+      <h2><span id="phName"></span> <span class="pill ok">PLAY</span></h2>
+      <div><button id="phFocusBtn">Center</button> <button id="phEyes">1st-Person</button></div>
+    </div>
+    <div class="row sub"><span id="phLoc"></span><span id="phTick"></span></div>
+    <div class="row">
+      <span id="phStatusPill" role="status">Connecting…</span>
+      <label><input type="checkbox" id="phAutoSim" disabled> Auto-Sim (AI)</label>
+    </div>
+  </header>
+  <div id="playErr" role="alert"></div>
+  <div class="contents">
+    <button id="phRetry" hidden>Refresh state</button>
+    <details>
+      <summary>Character Bio &amp; Formative Memories</summary>
+      <div class="text" id="phBio"></div>
+    </details>
+    <h3>What You See</h3>
+    <div id="phSections"></div>
+    <form id="phTurn" hidden autocomplete="off">
+      <h3>Call to Action</h3>
+      <label id="phPrompt" for="phInput"></label>
+      <textarea id="phInput" rows="4" required maxlength="2000"></textarea>
+      <div class="row"><button id="phSubmit" disabled>Take action</button><span class="k">Ctrl / ⌘ + Enter</span></div>
+    </form>
+  </div>
+</aside>
 <div id="panel"></div>
 <div id="legend"></div>
 <div id="hoverTip"></div>
@@ -179,9 +249,15 @@ function safeId(v, what){ const s=String(v); if(!SAFE_ID_RE.test(s)) throw new E
 // Only same-origin relative paths: no scheme, no leading slash, no '..'.
 function safeRelPath(v, what){ const s=String(v); if(!/^[A-Za-z0-9_./-]+$/.test(s)||s.startsWith('/')||s.split('/').includes('..')) throw new Error(`invalid ${what} path ${JSON.stringify(s)}: use a relative path inside the viewer directory`); return s; }
 function safeColor(v, dflt){ return /^#[0-9a-fA-F]{3,8}$/.test(String(v))?String(v):dflt; }
-const XID = safeId(params.get('run') || params.get('xid') || 'synthetic_concordia_island_3d', 'run');
-const HIST = params.get('history') ? safeRelPath(params.get('history'), 'history') : `history_${XID}.json`;
+const RUN_ID = safeId(params.get('run') || params.get('xid') || 'synthetic_concordia_island_3d', 'run');
+const HIST = params.get('history') ? safeRelPath(params.get('history'), 'history') : `history_${RUN_ID}.json`;
 const ATLAS_ID = safeId(params.get('atlas') || 'concordia_island_3d', 'atlas');
+const PLAY_AGENT = params.get('play') || '';
+if (PLAY_AGENT) {
+  document.body.classList.add('play');
+  document.getElementById('playHud').hidden = false;
+  document.getElementById('phName').textContent = PLAY_AGENT;
+}
 const ATLAS_URL = `atlas_${ATLAS_ID}.json`;
 
 // ───────────────────────── deterministic hashing ─────────────────────────
@@ -189,6 +265,29 @@ function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCod
 function rand01(str){return (hash(str)%100000)/100000;}
 
 // ───────────────────────── load atlas + history (fail loudly) ────────────
+/** Validate locations on every live update as well as initial load. */
+function validateHistory(history) {
+  if (!history.ticks?.length) throw new Error('history has no ticks');
+  const LOC_RE=/^[A-Za-z0-9_:.-]*$/;
+  for(const [n, rec] of Object.entries(history.agents||{})){
+    if(rec && rec.home!=null && !LOC_RE.test(String(rec.home))) throw new Error(`invalid home ${JSON.stringify(rec.home)} for ${n}`);
+  }
+  for(const tk of history.ticks){ for(const [n, e] of Object.entries(tk.agents||{})){ if(Array.isArray(e) && e[0]!=null && !LOC_RE.test(String(e[0]))) throw new Error(`invalid location ${JSON.stringify(e[0])} for ${n} at tick ${tk.tick}`); } }
+}
+
+/** Read a live snapshot or submit one player decision without retrying writes. */
+async function playRequest(path, data) {
+  const options = data ? {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data),
+  } : {};
+  const response = await fetch(path, {
+    ...options, mode:'same-origin', redirect:'error', cache:'no-store', signal:AbortSignal.timeout(15000),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(`HTTP ${response.status}: ${result.error}`);
+  return result;
+}
+
 let A, H;
 try{
   const [ra, rh] = await Promise.all([fetch(ATLAS_URL), fetch(HIST)]);
@@ -196,15 +295,18 @@ try{
   if(!ra.ok) throw new Error(`fetch ${ATLAS_URL}: HTTP ${ra.status}`);
   if(!rh.ok) throw new Error(`fetch ${HIST}: HTTP ${rh.status}`);
   A = await ra.json(); H = await rh.json();
-  if(!H.ticks||!H.ticks.length) throw new Error('history has no ticks');
+  while (PLAY_AGENT && H.ticks?.length === 0) {
+    const state = await playRequest('/api/play/status');
+    if (state.error || state.status === 'finished') throw new Error(state.error || 'No scenes recorded');
+    document.getElementById('phStatusPill').textContent = 'Preparing the island…';
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    H = await playRequest(HIST);
+  }
+  validateHistory(H);
+  if (PLAY_AGENT && !Object.hasOwn(H.agents, PLAY_AGENT)) throw new Error('Player not in the current scene');
   if(!A.places||!A.places.length) throw new Error('atlas has no places');
   for(const p of A.places) safeId(p.id, 'atlas place id');
   for(const d of (A.districts||[])){ safeId(d.id, 'atlas district id'); d.color=safeColor(d.color, '#94a3b8'); }
-  const LOC_RE=/^[A-Za-z0-9_:.-]*$/;
-  for(const [n, rec] of Object.entries(H.agents||{})){
-    if(rec && rec.home!=null && !LOC_RE.test(String(rec.home))) throw new Error(`invalid home ${JSON.stringify(rec.home)} for ${n}`);
-  }
-  for(const tk of H.ticks){ for(const [n, e] of Object.entries(tk.agents||{})){ if(Array.isArray(e) && e[0]!=null && !LOC_RE.test(String(e[0]))) throw new Error(`invalid location ${JSON.stringify(e[0])} for ${n} at tick ${tk.tick}`); } }
   if(A.citysim && A.citysim.inst_buildings_bin){
     const rb = await fetch(safeRelPath(A.citysim.inst_buildings_bin, 'inst_buildings_bin'));
     if(!rb.ok) throw new Error(`fetch ${A.citysim.inst_buildings_bin}: HTTP ${rb.status}`);
@@ -222,11 +324,11 @@ try{
   const SCENES_BASE = _scenesParam ? safeRelPath(_scenesParam.replace(/\/+$/, ''), 'scenes') + '/' : '';
   window.__SCENES_BASE = SCENES_BASE;
   window.__SCENE_EVENTS = [];
-  try{
+  if(!PLAY_AGENT) try{
     const rs=await fetch(SCENES_BASE+'scenes_index.json');
     if(rs.ok) window.__SCENES_INDEX=await rs.json();
   }catch(_){}
-  if(_scenesParam){
+  if(!PLAY_AGENT && _scenesParam){
     try{
       const re=await fetch(SCENES_BASE+'scene_events.jsonl');
       if(re.ok){
@@ -2523,7 +2625,7 @@ function avatar(agent, ghost=false, talking=false){
 }
 
 // ───────────────────────── lighting (sun follows the camera target) ──────
-const NT=H.ticks.length, EVID=new Set(H.evidence_ticks);
+let NT=H.ticks.length, EVID=new Set(H.evidence_ticks);
 const hourOf=t=>(7+2*(t%8))%24;
 const hemi=new THREE.HemisphereLight(0xd8ecff,0x7a7462,.95); scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2d8,1.65); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
@@ -2831,7 +2933,9 @@ function applyTick(t, force=false){
   const out=Object.values(T.agents).filter(v=>!/_unit_/.test(v[0])).length;
   const nConv=Object.values(convAt).reduce((s,a)=>s+a.length,0);
   const byDistrict={}; for(const [id,names] of Object.entries(occ)){ const d=PLACES[id].district||'?'; byDistrict[d]=(byDistrict[d]||0)+names.length; }
-  document.getElementById('hud').innerHTML=`<h1>🗺️ ${escHtml(A.meta.display_name)} · Concordia Island 3D</h1>
+  if (PLAY_AGENT) {
+    document.getElementById('hud').innerHTML=`<h1>Concordia Island 3D</h1><div>${escHtml(T.time)}</div>`;
+  } else document.getElementById('hud').innerHTML=`<h1>🗺️ ${escHtml(A.meta.display_name)} · Concordia Island 3D</h1>
   <div class="big">${escHtml(T.time)} <span class="k" style="font-size:13px;font-weight:600">· tick ${t}/${H.max_ticks}</span></div>
   <div><span class="k">world</span> (${A.meta.km_across} km across, ${A.districts.length} districts, ${A.places.length} places)</div>
   <div style="margin-top:3px"><span class="k">out</span> <b>${out}</b> · <span class="k">home</span> <b>${Object.keys(T.agents).length-out}</b> · <span class="k">chats</span> <b>${nConv}</b> · <span class="k">figures drawn</span> <b id="hud-n">${AVATARS.length}</b> · <span id="hud-perf" class="k"></span>${(roadWalks+straightWalks)?` · <span class="k">walking now</span> <b>${roadWalks}</b> via roads, <b>${straightWalks}</b> direct`:''} · <span class="k">by district</span> ${Object.entries(byDistrict).sort((a,b)=>b[1]-a[1]).map(([d,n])=>`<span class="pill dim" style="border:1px solid ${safeColor(DISTRICTS[d]?.color, '#555')}">${escHtml(DISTRICTS[d]?.name||d)} ${n}</span>`).join(' ')}</div>
@@ -2840,6 +2944,7 @@ function applyTick(t, force=false){
   <details style="margin-top:6px;font-size:11px;color:#94a8cc"><summary style="cursor:pointer;font-weight:700;color:#cbd5e1">ⓘ World &amp; engine details</summary><div style="margin-top:4px">${CS?`${ISLAND?`${escHtml(A.meta.display_name)} 3D island, ${CS.width}×${CS.height} cells`:`${escHtml(A.meta.display_name)} 3D harbour diorama`} (${A.meta.km_across} km across): ${blockBuildingCount} 3D architectural buildings, ${A.roads.length} road spans (${bridgeCount} bridge cells, ${lampCount} street lamps), ${treeCount} biome trees, ${rockCount} mountain boulders;`:`Atlas: ${A.terrain.length} terrain polys, ${A.roads.length} roads (${bridgeCount} water crossings drawn as bridges, ${lampCount} street lamps), ${footprintCount} block footprints (${blockBuildingCount} block buildings), ${treeCount} trees;`} each of the ${A.places.length} labelled places has its own building. Venues and people share one ${PEOPLE_SCALE}× scale; trips ≤ ${ROAD_MAX} m follow atlas roads.${(()=>{ const hs=CS&&CS.height_summary; if(!hs||!hs.total) return ''; const mp=Math.round(100*hs.measured/hs.total), ip=Math.round(100*hs.inferred/hs.total), dp=Math.round(100*hs.class_default/hs.total); return ` Heights: ${mp}% measured, ${ip}% inferred from floors, ${dp}% default${hs.invented_landmark_parts?`, ${hs.invented_landmark_parts} sculpted landmark parts (invented)`:''}.`; })()}</div></details>`;
   tlRender(); updateLabelLOD.dirty=true; if(updateLabelLOD.ready) updateLabelLOD();
   applyNpcTick(t, force);
+  if(PLAY_AGENT) return;
   if(SELECTED_NPC!==null) showNpcPanel(SELECTED_NPC);
   else if(SELECTED){ const av=AV[SELECTED]; if(av) showAgentPanel(av); } else if(SELECTED_BUILDING) showBuildingPanel(SELECTED_BUILDING);
 }
@@ -2915,11 +3020,17 @@ const SELECT_RING=new THREE.Mesh(new THREE.RingGeometry(1.15,1.55,28), new THREE
 SELECT_RING.rotation.x=-Math.PI/2; SELECT_GRP.add(SELECT_RING);
 const SELECT_BEACON=new THREE.Mesh(new THREE.OctahedronGeometry(.55,0), new THREE.MeshBasicMaterial({color:0x34d399}));
 SELECT_BEACON.position.y=3.8; SELECT_GRP.add(SELECT_BEACON);
+if (PLAY_AGENT) {
+  SELECT_BEACON.scale.y = 1.6;
+  SELECT_BEACON.material.toneMapped = false;
+  SELECT_RING.material.toneMapped = false;
+}
 
 addEventListener('keydown',e=>{
   const tag=e.target.tagName; if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT') return;
   const k=e.key.toLowerCase();
   if('wasdqerf'.includes(k)||e.key==='Shift'||e.key==='Alt') KEYS.add(k==='shift'||k==='alt'?k:k);
+  if(PLAY_AGENT) return;
   if(e.key==='ArrowLeft') tlStep(-1); else if(e.key==='ArrowRight') tlStep(1);
   else if(e.key===' '){ e.preventDefault(); S.playing?tlPause():tlPlay(); }
   else if(k==='h'){ CLEAN_UI=!CLEAN_UI; syncUiToggles(); }
@@ -2931,9 +3042,9 @@ document.querySelectorAll('#camPad button[data-hold]').forEach(btn=>{
   btn.addEventListener('pointerdown',e=>{ e.preventDefault(); PAD_HOLD.add(k); });
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>PAD_HOLD.delete(k)));
 });
-$('btnCamStreet').onclick=()=>{ const t=controls.target.clone(); const gy=groundYAt(t.x,t.z); const dir=new THREE.Vector3().subVectors(t,camera.position).setY(0).normalize(); if(dir.lengthSq()<0.01) dir.set(0,0,-1);
+$('btnCamStreet').onclick=()=>{ if(PLAY_AGENT) FOLLOW_AGENT=false; const t=controls.target.clone(); const gy=groundYAt(t.x,t.z); const dir=new THREE.Vector3().subVectors(t,camera.position).setY(0).normalize(); if(dir.lengthSq()<0.01) dir.set(0,0,-1);
   camera.position.set(t.x-dir.x*22, gy+3.5, t.z-dir.z*22); controls.target.set(t.x, gy+3.5, t.z); controls.update(); };
-$('btnCamAerial').onclick=()=>{ regionView(); };
+$('btnCamAerial').onclick=()=>{ if(PLAY_AGENT) FOLLOW_AGENT=false; regionView(); };
 $('btnCamInfo').onclick=()=>{ const el=$('legend'); el.style.display=el.style.display==='block'?'none':'block'; };
 
 // Right-click drag: free mouse-look pitch & yaw around camera.position.
@@ -2982,7 +3093,7 @@ for(const d of A.districts){ const o=document.createElement('option'); o.value=d
   for(const [d,list] of Object.entries(byD).sort()){ const og=document.createElement('optgroup'); og.label=DISTRICTS[d]?.name||d; for(const P of list.sort((a,b)=>a.name.localeCompare(b.name))){ const o=document.createElement('option'); o.value=P.id; o.textContent=`${(CAT_META[P.category]||{}).icon||''} ${P.name}${VISITED.has(P.id)?' ★':''}`; og.appendChild(o);} $('placeSel').appendChild(og);} }
 $('distSel').onchange=()=>{ exitCutaway(false); FOLLOW_AGENT=false; LAST_FOLLOW_POS=null; if($('distSel').value) districtView($('distSel').value); };
 $('placeSel').onchange=()=>{ exitCutaway(false); FOLLOW_AGENT=false; LAST_FOLLOW_POS=null; if($('placeSel').value) showBuildingPanel($('placeSel').value); };
-addEventListener('keydown',e=>{ if(e.key==='Escape'){ if(CUTAWAY_GROUP){ exitCutaway(true); return; } clearSelection(); } });
+addEventListener('keydown',e=>{ if(!PLAY_AGENT && e.key==='Escape'){ if(CUTAWAY_GROUP){ exitCutaway(true); return; } clearSelection(); } });
 $('btnIso').onclick=()=>{ exitCutaway(false); FOLLOW_AGENT=false; regionView(); clearSelection(); };
 $('btnDowntown').onclick=()=>{ exitCutaway(false); FOLLOW_AGENT=false; placeView(HOME_PLACE, 650); clearSelection(); };
 function clearSelection(){ exitCutaway(false); sel.value=''; SELECTED=null; SELECTED_NPC=null; SELECTED_BUILDING=null; FOLLOW_AGENT=false; LAST_FOLLOW_POS=null; SELECT_GRP.visible=false; $('panel').style.display='none'; applyTick(S.idx,true); }
@@ -3026,7 +3137,7 @@ const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let downXY=[0,0];
 canvas.addEventListener('pointerdown',e=>{ downXY=[e.clientX,e.clientY]; });
 canvas.addEventListener('pointermove',e=>{
   if(e.buttons){ $('hoverTip').style.display='none'; return; }
-  mouse.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1); ray.setFromCamera(mouse,camera);
+  mouse.set((e.clientX/canvas.clientWidth)*2-1,-(e.clientY/canvas.clientHeight)*2+1); ray.setFromCamera(mouse,camera);
   const hits=CROWD_FILTER!=='npcs'?ray.intersectObjects(AVATARS,true):[];
   if(hits.length){
     const av=hits[0].object.userData.root; const wp=new THREE.Vector3(); av.getWorldPosition(wp);
@@ -3048,9 +3159,10 @@ canvas.addEventListener('pointermove',e=>{
   } else { HOVER_RING.visible=false; $('hoverTip').style.display='none'; canvas.style.cursor=''; }
 });
 canvas.addEventListener('pointerup',e=>{
+  if(PLAY_AGENT) return;
   if(e.button!==0) return;
   if(Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])>=5) return;
-  mouse.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1); ray.setFromCamera(mouse,camera);
+  mouse.set((e.clientX/canvas.clientWidth)*2-1,-(e.clientY/canvas.clientHeight)*2+1); ray.setFromCamera(mouse,camera);
   const hits=CROWD_FILTER!=='npcs'?ray.intersectObjects(AVATARS,true):[];
   if(hits.length){ const av=hits[0].object.userData.root; SELECTED=av.name; SELECTED_NPC=null; SELECTED_BUILDING=null; FOLLOW_AGENT=true; LAST_FOLLOW_POS=av.getWorldPosition(new THREE.Vector3()); sel.value=av.name; const ag=av.userData.agent, zp=placeOf(ag.loc), isOut=!zp||['park','beach','plaza','street','bridge'].includes(PLACES[zp]?.category); if((ag.indoor||(!isOut&&av.userData.motion?.mode!=='walk'))&&zp) openCutawayForAgent(av.name); showAgentPanel(av); return; }
   if(CUTAWAY_GROUP){
@@ -3090,6 +3202,7 @@ canvas.addEventListener('pointerup',e=>{
 });
 
 function showBuildingPanel(id){
+  if(PLAY_AGENT){ placeView(id); return; }
   exitCutaway(false);
   SELECTED_BUILDING=id; SELECTED=null; FOLLOW_AGENT=false; sel.value=''; SELECT_GRP.visible=false;
   const P=PLACES[id], cm=CAT_META[P.category]||CAT_META.civic, names=(LAST_OCC[id]||[]).slice().sort(), convs=LAST_CONVS[id]||[], indoorCount=names.filter(n=>LAST_INFO[n]?.indoor).length;
@@ -3810,6 +3923,7 @@ function initCutawayEventReplay(sg, placeId, sceneKey, grp){
   setCutawayEventIndex(evs.length-1, false);
 }
 async function openCutawayForAgent(name){
+  if(PLAY_AGENT) return;
   const agRec=H.agents[name]; if(!agRec) return;
   const info=LAST_INFO[name]||{};
   const placeId=placeOf(info.loc)||placeOf(agRec.home);
@@ -3894,17 +4008,15 @@ function _buildTemplateRoom(grp, spec, mates, placeId){
   const capObj=new CSS2DObject(capEl); capObj.position.set(0, 3.6, -D*0.25); grp.add(capObj); CUTAWAY_CAPTION_OBJ=capObj;
 }
 async function loadAgentMemories(name){
+  if(PLAY_AGENT) throw new Error('Replay inspection is not available during play.');
   if(H.agent_memories && H.agent_memories[name]){ MEM_CACHE[name]={memories:H.agent_memories[name], err:null}; return MEM_CACHE[name]; }
   if(SYN && !H.agent_memories){ MEM_CACHE[name]={memories:[], err:'No agent_memories bundled in this synthetic history.'}; return MEM_CACHE[name]; }
-  try{
-    const r=await fetch(`/api/agent_memories?xid=${encodeURIComponent(H.xid)}&agent=${encodeURIComponent(name)}`);
-    if(!r.ok) throw new Error(`HTTP ${r.status}: ${await r.text()}`);
-    const d=await r.json(); MEM_CACHE[name]={memories:d.memories||[], err:null};
-  }catch(e){ MEM_CACHE[name]={memories:[], err:String(e)}; }
+  MEM_CACHE[name]={memories:[], err:'No memories bundled for this resident.'};
   return MEM_CACHE[name];
 }
 
 function showNpcPanel(id){
+  if(PLAY_AGENT) return;
   const r=NPC_CROWD.roster[id], pid=NPC_CROWD.curPlace[id]||r.home, st=NPC_CROWD.curState[id]||'Active', P=PLACES[pid];
   const hexCss='#'+r.hex.toString(16).padStart(6,'0');
   const logHtml=[];
@@ -3940,6 +4052,7 @@ function showNpcPanel(id){
 }
 
 function showAgentPanel(av){
+  if(PLAY_AGENT) return;
   const a=av.userData.agent, s=av.userData.slots, T=H.ticks[S.idx];
   const convs=T.conversations.filter(c=>c.turns>0&&c.participants.includes(a.name));
   const z=placeOf(a.loc);
@@ -3998,7 +4111,7 @@ function showAgentPanel(av){
     };
     $('memSearch').oninput=e=>{ MEM_FILTER=e.target.value; if(MEM_CACHE[a.name]) renderFeed(MEM_CACHE[a.name]); };
     $('memUpTo').onchange=e=>{ MEM_UP_TO_TICK=e.target.checked; if(MEM_CACHE[a.name]) renderFeed(MEM_CACHE[a.name]); };
-    if(MEM_CACHE[a.name] && !LIVE_MODE) renderFeed(MEM_CACHE[a.name]);
+    if(MEM_CACHE[a.name]) renderFeed(MEM_CACHE[a.name]);
     else loadAgentMemories(a.name).then(renderFeed);
   } else if(ACTIVE_TAB==='household'){
     const agRec=H.agents[a.name]||{};
@@ -4053,7 +4166,7 @@ function showAgentPanel(av){
       const snips=(res.memories||[]).filter(m=>m.tick<=S.idx).slice(-4);
       el.innerHTML=snips.length?snips.map(m=>`<div style="margin-top:4px;border-left:2px solid #38bdf8;padding-left:6px;color:#cbd5e1"><span class="k">t${m.tick}</span> ${escHtml(m.text)}</div>`).join(''):'<span class="k">No memories yet at this tick.</span>';
     };
-    if(MEM_CACHE[a.name] && !LIVE_MODE) renderHhMems(MEM_CACHE[a.name]);
+    if(MEM_CACHE[a.name]) renderHhMems(MEM_CACHE[a.name]);
     else loadAgentMemories(a.name).then(renderHhMems);
   } else if(ACTIVE_TAB==='chat'){
     if(!allConvs.length){ body.innerHTML='<div class="k">No conversations recorded up to this tick.</div>'; return; }
@@ -4079,7 +4192,7 @@ function showAgentPanel(av){
 
 // ───────────────────────── label LOD & Live Watch ────────────────────────
 let LABEL_MODE = params.get('labels')==='0' ? 'off' : params.get('labels')==='all' ? 'all' : 'auto';
-let CLEAN_UI = params.get('clean')==='1';
+let CLEAN_UI = !PLAY_AGENT && params.get('clean')==='1';
 function syncUiToggles(){
   $('btnLabels').textContent = `🏷️ Labels: ${LABEL_MODE}`;
   $('btnLabels').classList.toggle('active-toggle', LABEL_MODE!=='auto');
@@ -4090,37 +4203,136 @@ function syncUiToggles(){
 $('btnLabels').onclick=()=>{ LABEL_MODE = LABEL_MODE==='auto' ? 'all' : LABEL_MODE==='all' ? 'off' : 'auto'; syncUiToggles(); };
 $('btnClean').onclick=()=>{ CLEAN_UI=!CLEAN_UI; syncUiToggles(); };
 
-let LIVE_MODE=false, LIVE_TIMER=null;
-async function refreshInPlace(){
-  const r=await fetch(`/api/refresh?xid=${encodeURIComponent(H.xid)}`);
-  if(!r.ok) throw new Error(`Refresh failed (HTTP ${r.status}): ${await r.text()}`);
-  const rh=await fetch(`${HIST}?t=${Date.now()}`);
-  if(!rh.ok) throw new Error(`History fetch failed (HTTP ${rh.status})`);
-  const newH=await rh.json();
-  const wasAtEnd=(S.idx>=NT-1);
-  H=newH; NT=H.ticks.length; EVID=new Set(H.evidence_ticks);
-  for(const k of Object.keys(MEM_CACHE)) delete MEM_CACHE[k];
-  renderTimelineBands();
-  showToastErr('');
-  tlGoTo(wasAtEnd ? NT-1 : Math.min(S.idx, NT-1));
-}
-if(false){
-  $('btnSync').style.display='';
-  $('btnSync').onclick=async()=>{
-    $('btnSync').disabled=true; $('btnSync').textContent='⏳';
-    try{ await refreshInPlace(); }catch(e){ showToastErr(String(e)); }
-    $('btnSync').disabled=false; $('btnSync').textContent='🔄 Sync';
-  };
-  $('btnLive').style.display='';
-  $('btnLive').onclick=()=>{
-    LIVE_MODE=!LIVE_MODE; $('btnLive').classList.toggle('live-on',LIVE_MODE);
-    $('btnLive').textContent=LIVE_MODE?'🔴 LIVE (6s)':'🔴 LIVE';
-    clearInterval(LIVE_TIMER); LIVE_TIMER=null;
-    if(LIVE_MODE){
-      refreshInPlace().catch(e=>showToastErr(String(e)));
-      LIVE_TIMER=setInterval(()=>{ refreshInPlace().catch(e=>showToastErr(String(e))); }, 6000);
+/** Drive the existing Three.js scene with only the player's visible history. */
+function startPlayMode() {
+  resizeViewer();
+  const input = $('phInput'), send = $('phSubmit'), auto = $('phAutoSim');
+  const form = $('phTurn'), pill = $('phStatusPill');
+  const cards = new Map();
+  let timer, turnId, sceneKey;
+  let generation = 0;
+
+  // Keep the same nodes across polls to preserve expanded sections and drafts.
+  function updateSections(state) {
+    const sections = new Map();
+    for (const [key, value] of Object.entries(state.sections)) {
+      // The journal is already shown in full below the component inputs.
+      const text = value.trim();
+      if (key === 'Player journal' || !text || text === ':' || text === `${key}:`) continue;
+      sections.set(key === '__observation__' ? 'Recent events' : key, text);
+    }
+    if (state.nearby.length) sections.set('Nearby', state.nearby.join(', '));
+    if (state.observations.length) sections.set('Observations', state.observations.join('\n\n'));
+    for (const [name, card] of cards) {
+      if (!sections.has(name)) {
+        card.remove();
+        cards.delete(name);
+      }
+    }
+    for (const [name, text] of sections) {
+      let card = cards.get(name);
+      if (!card) {
+        card = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = name;
+        const content = document.createElement('div');
+        content.className = 'text';
+        card.append(summary, content);
+        card.open = name === 'Observations';
+        cards.set(name, card);
+        $('phSections').append(card);
+      }
+      const body = card.lastElementChild;
+      if (body.textContent !== text) {
+        body.textContent = text;
+        if (name === 'Observations') body.scrollTop = body.scrollHeight;
+      }
+    }
+  }
+
+  function display(state) {
+    const {player, status, turn, location, tick} = state;
+    const ready = status === 'waiting' && !state.auto_sim;
+    const ended = status === 'finished' || status === 'error';
+    auto.checked = state.auto_sim;
+    auto.disabled = ended || (!state.can_delegate && !state.auto_sim);
+    $('playErr').textContent = state.error;
+    $('phLoc').textContent = nameOf(placeOf(location)) || location;
+    $('phTick').textContent = `Tick ${tick}`;
+    const bio = [player.bio, ...player.memories].join('\n\n');
+    if ($('phBio').textContent !== bio) $('phBio').textContent = bio;
+    updateSections(state);
+    const label = ready ? 'YOUR TURN' : ended ? status.toUpperCase() :
+        state.auto_sim ? 'AUTO-SIM (AI)' : 'WAITING FOR THE ISLAND…';
+    if (pill.textContent !== label) pill.textContent = label;
+    pill.classList.toggle('ready', ready);
+    form.hidden = !ready;
+    if (ready && turnId !== turn.turn_id) {
+      turnId = turn.turn_id;
+      $('phPrompt').textContent = turn.prompt;
+      input.value = '';
+      send.textContent = turn.kind === 'dialogue' ? 'Say it' : 'Take action';
+    }
+    input.disabled = !ready;
+    send.disabled = !ready || !input.value.trim();
+    if (!ended) timer = setTimeout(() => update(), 1500);
+  }
+
+  // Ignore any read superseded by a decision. Recovery only retries GETs.
+  async function update(path = '/api/play/status', data) {
+    const current = ++generation;
+    clearTimeout(timer);
+    $('phRetry').hidden = true;
+    if (data) {
+      auto.disabled = input.disabled = send.disabled = true;
+      pill.textContent = 'SENDING…';
+    }
+    try {
+      const state = await playRequest(path, data);
+      if (current !== generation) return;
+      if (state.player.name !== PLAY_AGENT) throw new Error('Player does not match this game.');
+      const key = JSON.stringify([state.tick, state.time, state.location, state.nearby]);
+      if (sceneKey !== key) {
+        const history = await playRequest(HIST);
+        if (current !== generation) return;
+        validateHistory(history);
+        H = history;
+        NT = H.ticks.length;
+        EVID = new Set(H.evidence_ticks);
+        S.idx = NT - 1;
+        applyTick(S.idx, true);
+        if (!AV[PLAY_AGENT]) throw new Error(`No player avatar at ${state.location}`);
+        if (!sceneKey) selectAndFocusAgent(PLAY_AGENT);
+        sceneKey = key;
+      }
+      display(state);
+    } catch (error) {
+      if (current !== generation) return;
+      auto.disabled = input.disabled = send.disabled = true;
+      pill.textContent = 'UPDATE FAILED';
+      pill.classList.remove('ready');
+      $('playErr').textContent = String(error);
+      $('phRetry').hidden = false;
+    }
+  }
+
+  $('phRetry').onclick = () => update();
+  $('phFocusBtn').onclick = () => selectAndFocusAgent(PLAY_AGENT);
+  $('phEyes').onclick = () => selectAndFocusAgent(PLAY_AGENT, true);
+  auto.onchange = () => update('/api/play/auto_sim', {enabled:auto.checked});
+  input.oninput = () => { send.disabled = !input.value.trim(); };
+  input.onkeydown = event => {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      event.preventDefault();
+      form.requestSubmit();
     }
   };
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (form.hidden || send.disabled || !input.value.trim()) return;
+    update('/api/play/submit', {turn_id:turnId, action:input.value.trim()});
+  };
+  update();
 }
 
 let LOD_TIER=-1;
@@ -4156,9 +4368,10 @@ const _islGen = _isLagos ? 'make_lagos_world' : 'make_island_world';
 const _islSpec = _isLagos ? 'sim/towns/surulere.py' : 'sim/towns/concordia_island.py';
 document.getElementById('legend').innerHTML= (SYN && ISLAND) ? `<b style="color:#fca5a5">SYNTHETIC RESIDENTS</b>: the ${Object.keys(H.agents).length} people, their schedules, conversations and purchases are invented by <code>${escHtml(_islGen)}</code> (seeded) to preview the map. Nothing comes from a simulation run. <b>Geography</b> = <b>${escHtml(A.meta.display_name)}</b> 3D atlas (${A.meta.km_across} km across): its ${A.places.length} places, names and neighbourhoods come from the simulation's town spec (<code>${escHtml(_islSpec)}</code>), so a real run can be shown on it. Boats, cars, clouds and the lighthouse beam are scenery.` : SYN ? `<b style="color:#fca5a5">SYNTHETIC</b>: <b>${escHtml(A.meta.display_name)}</b> is an invented city and its ${Object.keys(H.agents).length} people, their daily schedules, conversations and purchases are generated by <code>make_synthetic_world</code> (seeded, reproducible) to demo the viewer. Nothing comes from a simulation run. <b>Rendering</b>: city-sim style: facades with night windows, high-rises, water with shallows and foam, suspension bridges, street lamps, wind turbines, cranes and ships (scenery only). Summer sun (rise ${SUNRISE}h, set ${SUNSET}h).` : ISLAND ? `<b>Geography</b> = <b>${escHtml(A.meta.display_name)}</b> 3D atlas (${A.meta.km_across} km across, ${blockBuildingCount} buildings, ${A.roads.length} roads): ${A.places.length} places, names and neighbourhoods from the simulation's town spec; each of the five residential complexes is one place. <b>People</b> = simulation run data (★ = places visited). Boats, cars, clouds and the lighthouse beam are scenery.` : CS ? `<b>Geography</b> = <b>${escHtml(A.meta.display_name)}</b> 96×96 3D harbour diorama (${A.meta.km_across} km across; ${blockBuildingCount} architectural buildings, ${A.roads.length} road spans, northern cable-stayed bridge), with Concordia Island venue &amp; household IDs mapped deterministically via <code>sim_ids</code>/<code>aliases</code>. <b>People</b> = simulation run data (★ = places visited); zero synthetic agents, positions, conversations or items.` : `<b>Geography</b> = the open-source Studio atlas (<code>${escHtml(A.meta.id)}.yaml</code>, ${A.meta.km_across} km across; 1 map unit = ${U} m): terrain, roads (I‑77, OH‑82, OH‑21…), ${A.districts.length} districts, ${A.places.length} places each with its own building, ${footprintCount} block footprints filled with anonymous buildings. <b>People</b> = simulation run data (★ = places this run visits); residents at home stand in their complex's courtyard, conversations (<code>turns&gt;0</code>) huddle at tables. Run ids resolve via atlas <code>sim_ids</code>/<code>aliases</code> (<code>sunset_cafe→cafe</code>, <code>lighthouse_hike→park</code>). <b>Rendering</b>: procedural facades, window glow, water, bridges, street lamps and day/night sky. Block-building window lights and street lamps are decorative; place windows light from occupancy. Sun: January at 41°N (rise ≈ 7:50, set ≈ 17:20, approximate).`;
 regionView();
-tlGoTo(params.has('t')&&+params.get('t')>=0&&+params.get('t')<NT ? +params.get('t') : H.evidence_ticks.length ? H.evidence_ticks[H.evidence_ticks.length-1] : NT-1);
+tlGoTo(PLAY_AGENT ? NT-1 : params.has('t')&&+params.get('t')>=0&&+params.get('t')<NT ? +params.get('t') : H.evidence_ticks.length ? H.evidence_ticks[H.evidence_ticks.length-1] : NT-1);
 updateLabelLOD.ready=true; syncUiToggles();
-if(params.get('agent') && H.agents[params.get('agent')]) setTimeout(()=>selectAndFocusAgent(params.get('agent'),false), 80);
+if(PLAY_AGENT) startPlayMode();
+else if(params.get('agent') && H.agents[params.get('agent')]) setTimeout(()=>selectAndFocusAgent(params.get('agent'),false), 80);
 else if(params.has('npc') && NPC_CROWD.count){ const nid=+params.get('npc'); if(nid>=0&&nid<NPC_CROWD.count) setTimeout(()=>selectAndFocusNpc(nid,false), 120); }
 else if(params.get('focus') && PLACES[params.get('focus')]) setTimeout(()=>{ const P=PLACES[params.get('focus')]; const ty=P.id==='lekki_ikoyi_link_bridge'?(CS_BRIDGE_Y+1.4)*U:groundYAt(P.wx,P.wz); flyTo(P.wx, ty, P.wz, +params.get('dist')||META.place_cam||(CS?220:420), +(params.get('az')??2.05), +(params.get('el')??0.58)); }, 50);
 else if(CS ? params.get('view')==='downtown' : params.get('view')!=='region') setTimeout(()=>placeView(HOME_PLACE, CS?240:650), 50);
@@ -4334,7 +4547,17 @@ window.__w3dDebug={
   },
 };
 loop();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);labelRenderer.setSize(innerWidth,innerHeight);});
+/** Reserve the drawer's space so the avatar remains centered. */
+function resizeViewer() {
+  const narrow = PLAY_AGENT && innerWidth <= 850;
+  const width = PLAY_AGENT && !narrow ? $('playHud').offsetLeft : innerWidth;
+  const height = narrow ? $('playHud').offsetTop : innerHeight;
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(width, height);
+  labelRenderer.setSize(width, height);
+}
+addEventListener('resize', resizeViewer);
 </script>
 </body>
 </html>

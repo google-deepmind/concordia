@@ -1,8 +1,14 @@
 <!-- disableFinding(LINE_OVER_80) -->
 <!-- disableFinding("Master") -->
+
 # Concordia Island
 
 Concordia Island ([paper on arXiv](https://arxiv.org/abs/2612.16981)) is an open-ended sandbox world built on Concordia in which 100+ generative agents live in neighborhoods stratified by social class, commute to work, socialize in shared public spaces, and adapt to life events such as job loss or a mugging. Agents are instrumented with repeated psychometric surveys (ESM affect, BFI-2, SWLS, GHQ-12, MEMS) and daily journal reflections to evaluate how different agent decision logics and base LLMs hold up over multi-day simulations.
+
+**Want to play instead of watching a simulation?** In
+[3D Play Mode](ui/world3d/README.md#play-as-a-resident), you control one island
+resident. Choose where to go, decide what to do, and speak for your character in
+conversations. The other residents act through a live language model.
 
 ---
 
@@ -75,6 +81,7 @@ All bundled persona and run files are plain JSON and can be inspected directly i
 ### 2.1 Pregenerated Personas: `personas/populations/brecksville_ohio/`
 
 This subdirectory contains 1,000 pregenerated residents for the Brecksville, Ohio setting—one JSON file per person (`<first>_<last>_persona.json`, e.g. `aaron_chen_persona.json`) plus `metadata.json`. Personas are generated in four stages:
+
 1. **Trait sampling**: Quasi-Monte Carlo (Sobol) sampling across 10 axes (`openness`, `conscientiousness`, `extraversion`, `agreeableness`, `neuroticism`, `locus_of_control`, `social_trust`, `religiosity`, `technology_attitude`, `community_orientation`).
 2. **Worldview synthesis**: Expanding the trait coordinates into a personal backstory, belief system, and habitual reaction style (`personality`, `original_backstory`).
 3. **Formative memory seeding**: A chronological list of childhood and adult developmental memories (`formative_memories`, each prefixed with `[formative]`) loaded into the agent's memory bank before Tick 1.
@@ -116,11 +123,17 @@ When `run.py` runs with `--personas_date=brecksville_ohio`, it sorts the persona
 
 `run.py` reads the `setting_preset` in the persona set's `metadata.json` (or infers it from the label: Brecksville and Ohio labels use `brecksville_1000`) to choose the `sim/locations.py` homes and public places, so the game master knows the same places as the personas. Override it with `--setting`.
 
-**Building a new population.** Only the Brecksville set ships. To generate another one, at any size or for another setting, run the two-step pipeline described in [`personas/README.md`](personas/README.md):
+**Island residents.** Alongside Brecksville, the repository includes the
+[Concordia Island population](personas/populations/concordia_island_100/) used
+in Play Mode. To load it in a noninteractive run, pass
+`--personas_date=concordia_island_100` to `run.py`.
+
+**Building a new population.** To generate another set, for example for Kerala
+or Lagos, run the two-step pipeline in
+[`personas/README.md`](personas/README.md):
+
 1. `personas/populations/generate_population.py` writes a roster: demographics, census names, and a one-line personality and backstory for each resident.
 2. `personas/generate_personas.py` runs trait sampling, worldview synthesis and formative memories for each resident, and saves a persona set that `run.py --personas_date=<label>` loads.
-
-The generator also has Concordia Island, Kerala and Lagos settings, but no persona sets for them are bundled yet.
 
 ### 2.2 Memory Logs from the Paper's Job-Loss and Mugging Runs: `data/paper_runs/`
 
@@ -352,6 +365,7 @@ python -m examples.concordia_island.ui.simulation_studio --port=9090
 Pass `--run_dir` (and `--geography`) to open another run, e.g. one of your own from `run.py`.
 
 Open `http://localhost:9090` in your browser:
+
 1. **🗺️ Map** (`/map`): Interactive multi-scale map (from region and neighborhood down to individual building footprints, venue badges, and agent names) with a timeline scrubber across all ticks and geography switching (`brecksville`, `concordia_island`, `kerala`).
 2. **🧠 Memory Visualizer**: Browse every agent's persona profile, traits, and memory stream filtered by tag (`Formative`, `Identity`, `Event`, `Conversation`, `Marketplace`, `Fiscal`, `Journal`).
 3. **🚀 Launch Studio**: Interactive command builder with presets for quick tests and full runs.

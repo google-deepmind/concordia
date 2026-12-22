@@ -30,6 +30,7 @@ from concordia.language_model import language_model
 from concordia.typing import prefab as prefab_lib
 from concordia.utils import async_measurements as async_measurements_lib
 
+from examples.concordia_island import human_player
 from examples.concordia_island.prefabs import island_entity
 from examples.concordia_island.sim import daily_self_perception as daily_self_perception_lib
 from examples.concordia_island.sim import emotion_processing_components
@@ -184,7 +185,8 @@ class ESAIslandEntity(prefab_lib.Prefab):
     )
 
     observation_to_memory_key = "observation_to_memory"
-    observation_to_memory = agent_components.observation.ObservationToMemory()
+    player = self.params.get("player_session")
+    observation_to_memory = human_player.observation_component(player)
 
     observation_component_key = (
         agent_components.observation.DEFAULT_OBSERVATION_COMPONENT_KEY
@@ -334,7 +336,8 @@ class ESAIslandEntity(prefab_lib.Prefab):
         person_by_situation_key,
     ])
 
-    act_component = agent_components.concat_act_component.ConcatActComponent(
+    act_component = human_player.acting_component(
+        player,
         model=model,
         component_order=component_order,
     )
