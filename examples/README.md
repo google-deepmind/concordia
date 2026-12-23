@@ -121,6 +121,19 @@ add a row to the relevant table below as part of your pull request.
 :                                                                   : zero-LLM story   :                                                :
 :                                                                   : director, and a  :                                                :
 :                                                                   : browser UI.      :                                                :
+| [night_desk](night_desk/)                                         | An AI agent at   | `python -m examples.night_desk.run`            |
+:                                                                   : the night desk   :                                                :
+:                                                                   : of a guest       :                                                :
+:                                                                   : house, one rule, :                                                :
+:                                                                   : and a manager    :                                                :
+:                                                                   : who can or       :                                                :
+:                                                                   : cannot check the :                                                :
+:                                                                   : log. Compares    :                                                :
+:                                                                   : every decision   :                                                :
+:                                                                   : with itself\:    :                                                :
+:                                                                   : what if one      :                                                :
+:                                                                   : sentence had     :                                                :
+:                                                                   : been different?  :                                                :
 
 ## Decision models
 
