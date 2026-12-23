@@ -21,6 +21,7 @@ import importlib
 from typing import Any
 from unittest import mock
 
+from concordia.language_model import language_model
 import pytest
 
 genai: Any = None
@@ -168,3 +169,62 @@ class TestGeminiModelVision:
     result = model.sample_text('prompt')
     assert isinstance(result, str)
     assert not result
+
+
+# Regression tests for two-character replies that are natural-language words
+# rather than choices (issue #480). The parser must reject them so that
+# sample_choice retries instead of accepting a stray first letter.
+_TWO_LETTER_WORDS = ('no', 'ok', 'an', 'be', 'ça')
+_VALID_CHOICE_FORMS = ('a)', 'a.', 'a')
+
+
+def _make_text_model_with_replies(replies):
+  """Returns a GeminiModel and its mock chat, replying with `replies`."""
+  with mock.patch.object(genai, 'Client'):
+    model = gemini_model.GeminiModel(model_name='test-model', api_key='key')
+  chat = model._client.chats.create.return_value  # pylint: disable=protected-access
+  chat.send_message.side_effect = [_text_response(reply) for reply in replies]
+  return model, chat
+
+
+def _assert_sample_choice_rejected(reply, responses):
+  attempts = gemini_model.MAX_MULTIPLE_CHOICE_ATTEMPTS
+  model, chat = _make_text_model_with_replies([reply] * attempts)
+
+  with pytest.raises(language_model.InvalidResponseError):
+    model.sample_choice('Choose one.', responses)
+
+  assert chat.send_message.call_count == attempts
+
+
+@pytest.mark.parametrize('reply', _TWO_LETTER_WORDS)
+@pytest.mark.parametrize('first_char_valid', [False, True])
+def test_two_letter_word_rejected_by_sample_choice(reply, first_char_valid):
+  responses = [reply[0], 'z'] if first_char_valid else ['x', 'y']
+  _assert_sample_choice_rejected(reply, responses)
+
+
+@pytest.mark.parametrize('reply', _TWO_LETTER_WORDS)
+def test_two_letter_word_with_valid_first_char_retries_to_valid_choice(reply):
+  responses = [reply[0], 'z']
+  model, chat = _make_text_model_with_replies([reply, 'z)'])
+
+  result = model.sample_choice('Choose one.', responses)
+
+  assert result == (1, 'z', {})
+  assert chat.send_message.call_count == 2
+
+
+@pytest.mark.parametrize('reply', _VALID_CHOICE_FORMS)
+def test_valid_choice_forms_accepted_without_retry(reply):
+  model, chat = _make_text_model_with_replies([reply])
+
+  result = model.sample_choice('Choose one.', ['a', 'b'])
+
+  assert result == (0, 'a', {})
+  assert chat.send_message.call_count == 1
+
+
+@pytest.mark.parametrize('reply', _VALID_CHOICE_FORMS)
+def test_valid_choice_forms_rejected_when_label_absent(reply):
+  _assert_sample_choice_rejected(reply, ['x', 'y'])
