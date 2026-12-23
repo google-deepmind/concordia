@@ -17,6 +17,7 @@
 import importlib
 import importlib.util
 import json
+import math
 from unittest import mock
 
 from absl.testing import absltest
@@ -24,6 +25,35 @@ from absl.testing import parameterized
 from concordia.language_model import language_model
 
 _OLLAMA_INSTALLED = importlib.util.find_spec('ollama') is not None
+
+
+def _answer(before, options, after, *, thinking=()):
+  """An answer from Ollama with log probabilities.
+
+  Args:
+    before: The tokens before the choice.
+    options: The probability of each token that could come next. The first one
+      is part of the answer.
+    after: The tokens after it.
+    thinking: Tokens of the reasoning trace, which has log probabilities too.
+
+  Returns:
+    The response.
+  """
+
+  def token(options):
+    top = [{'token': t, 'logprob': math.log(p)} for t, p in options.items()]
+    return {**top[0], 'top_logprobs': top}
+
+  chosen = next(iter(options))
+  return {
+      'response': ''.join((*before, chosen, *after)),
+      'logprobs': [
+          *(token({t: 0.9, 'x': 0.1}) for t in (*thinking, *before)),
+          token(options),
+          *(token({t: 0.9, 'x': 0.1}) for t in after),
+      ],
+  }
 
 
 @absltest.skipIf(not _OLLAMA_INSTALLED, 'ollama is not installed')
@@ -160,6 +190,95 @@ class OllamaChoiceTest(parameterized.TestCase):
   def test_invalid_thinking_control_is_rejected(self, value):
     with self.assertRaisesRegex(ValueError, 'think must'):
       self.ollama_model.OllamaLanguageModel('test-model', think=value)
+
+  @parameterized.named_parameters(
+      ('letter', ('{"', 'choice', '":', ' "'), {'b': 0.6, 'a': 0.2}, ('"}',)),
+      ('quote', ('{', '"choice"', ':'), {'"b': 0.6, '"a': 0.2}, ('"}',)),
+      ('rest', ('{"choice":\n "',), {'b"}': 0.6, 'a"}': 0.2}, ()),
+      ('whole', (), {'{"choice":"b"}': 0.6, '{"choice":"a"}': 0.2}, ()),
+      ('parts', ('{"choice": "',), {'b': 0.5, 'a': 0.2, 'b"}': 0.1}, ('"}',)),
+      (
+          'others',
+          ('{"choice": "',),
+          {'b': 0.06, 'A': 0.5, 'both': 0.3, 'a': 0.02, 'c': 0.01},
+          ('"}',),
+      ),
+  )
+  def test_info_has_the_probability_of_each_response(
+      self, before, options, after
+  ):
+    self.client.generate.return_value = _answer(before, options, after)
+    index, response, info = self.model.sample_choice('choose', ['a', 'b'])
+    self.assertEqual((index, response), (1, 'b'))
+    self.assertCountEqual(info, ['p_0', 'p_1'])
+    self.assertAlmostEqual(info['p_0'], 0.25)
+    self.assertAlmostEqual(info['p_1'], 0.75)
+    kwargs = self.client.generate.call_args.kwargs
+    self.assertIs(kwargs['logprobs'], True)
+    self.assertEqual(kwargs['top_logprobs'], 20)
+
+  def test_probabilities_of_words(self):
+    self.client.generate.return_value = _answer(
+        ('{"choice": "',), {'жо': 0.3, 'қа': 0.6, 'wait': 0.1}, ('қ"}',)
+    )
+    _, response, info = self.model.sample_choice(
+        'choose', ['қабылдау', 'жоқ', 'wait for Ines']
+    )
+    self.assertEqual(response, 'жоқ')
+    for index, probability in enumerate((0.6, 0.3, 0.1)):
+      self.assertAlmostEqual(info[f'p_{index}'], probability)
+
+  def test_probabilities_come_from_the_answer_not_from_the_thinking(self):
+    self.client.generate.return_value = _answer(
+        ('{"choice": "',),
+        {'a': 0.8, 'b': 0.2},
+        ('"}',),
+        thinking=('Maybe {"choice": "', 'b', '"}? ', 'No.\n'),
+    )
+    info = self.model.sample_choice('choose', ['a', 'b'])[2]
+    self.assertAlmostEqual(info['p_0'], 0.8)
+
+  def test_probabilities_come_from_the_attempt_that_is_used(self):
+    self.client.generate.side_effect = [
+        _answer(('{"choice": "',), {'x': 0.9, 'a': 0.1}, ('"}',)),
+        _answer(('{"choice": "',), {'b': 0.7, 'a': 0.3}, ('"}',)),
+    ]
+    info = self.model.sample_choice('choose', ['a', 'b'])[2]
+    self.assertAlmostEqual(info['p_1'], 0.7)
+
+  @parameterized.named_parameters(
+      # Both responses start with "yes".
+      ('shared', ['yes', 'yes, but'], {'yes': 0.9, 'no': 0.1}, 0.0),
+      # 'b' is not listed, but it could be as likely as the last alternative.
+      ('unlisted', ['yes', 'b'], {'yes': 0.3}, 0.01),
+      ('no_alternatives', ['yes', 'b'], None, 0.0),
+      ('no_logprobs', ['yes', 'b'], {}, 0.0),
+  )
+  def test_unknown_probabilities_are_left_out(self, responses, options, rest):
+    answer = _answer(('{"choice": "',), options or {'yes': 0.9}, ('"}',))
+    if options is None:
+      answer['logprobs'][1]['top_logprobs'] = None
+    elif not options:
+      answer['logprobs'] = None
+    elif rest:
+      answer['logprobs'][1]['top_logprobs'] += [
+          {'token': f'z{i}', 'logprob': math.log(rest)} for i in range(19)
+      ]
+    self.client.generate.return_value = answer
+    self.assertEqual(
+        self.model.sample_choice('choose', responses), (0, 'yes', {})
+    )
+
+  def test_unlisted_response_is_unlikely_if_the_last_alternative_is(self):
+    answer = _answer(('{"choice": "',), {'a': 0.9}, ('"}',))
+    answer['logprobs'][1]['top_logprobs'] += [
+        {'token': f'z{i}', 'logprob': math.log(1e-5)} for i in range(19)
+    ]
+    self.client.generate.return_value = answer
+    self.assertEqual(
+        self.model.sample_choice('choose', ['a', 'b'])[2],
+        {'p_0': 1.0, 'p_1': 0.0},
+    )
 
   def test_empty_choices_fail_before_model_request(self):
     with self.assertRaises(ValueError):

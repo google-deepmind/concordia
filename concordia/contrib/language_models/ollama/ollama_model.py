@@ -14,9 +14,11 @@
 
 """Ollama Language Model, a wrapper for models running on the local machine."""
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 import json
-from typing import override, TypedDict
+import math
+import re
+from typing import Any, override, TypedDict
 
 from concordia.language_model import language_model
 from concordia.utils import measurements as measurements_lib
@@ -26,6 +28,12 @@ import ollama
 _MAX_MULTIPLE_CHOICE_ATTEMPTS = 20
 _DEFAULT_TEMPERATURE = 0.5
 _DEFAULT_TERMINATORS = ()
+# The most alternatives that Ollama returns for each token.
+_TOP_LOGPROBS = 20
+# Probabilities are only returned if at most this share of them is unknown.
+_MAX_UNKNOWN = 0.01
+# A choice is answered with a JSON object, such as {"choice": "a"}.
+_CHOICE_START = re.compile(r'"choice"\s*:\s*"')
 _DEFAULT_SYSTEM_MESSAGE = (
     "Continue the user's sentences. Never repeat their starts. For example, "
     "when you see 'Bob is', you should continue the sentence after "
@@ -38,6 +46,70 @@ _DEFAULT_SYSTEM_MESSAGE = (
 )
 
 
+def _choice_probabilities(
+    tokens: Sequence[Mapping[str, Any]], responses: Sequence[str]
+) -> dict[str, float]:
+  """Returns how likely the model was to pick each response.
+
+  The first token of the chosen response decides. Its alternatives show how
+  likely the other responses were at this point. The probabilities of the
+  responses are scaled to a sum of 1.
+
+  Args:
+    tokens: The tokens of the answer, with the log probabilities of the token
+      and its most likely alternatives.
+    responses: The responses that the model could pick.
+
+  Returns:
+    `p_<index>` for each response, or nothing if the tokens do not show it. This
+    is the case if two responses start with the same token, or if a response
+    that is not among the alternatives could still have been likely.
+  """
+  text = ''.join(token['token'] for token in tokens)
+  starts = list(_CHOICE_START.finditer(text))
+  if not starts:
+    return {}
+  # The last one, because a model that thinks may write a draft first.
+  start = starts[-1]
+  end = 0
+  for token in tokens:
+    end += len(token['token'])
+    if end > start.end():
+      break
+  else:
+    return {}
+  before = text[start.start() : end - len(token['token'])]
+  alternatives = token.get('top_logprobs') or ()
+  if not alternatives:
+    return {}
+
+  values = [json.dumps(r, ensure_ascii=False)[1:] for r in responses]
+  probabilities = [0.0] * len(responses)
+  unknown = 0.0
+  for option in {o['token']: o for o in (*alternatives, token)}.values():
+    match = _CHOICE_START.search(before + option['token'])
+    value = match.string[match.end() :] if match else ''
+    if not value:
+      continue
+    indices = [
+        i
+        for i, v in enumerate(values)
+        if v.startswith(value) or value.startswith(v)
+    ]
+    if len(indices) == 1:
+      probabilities[indices[0]] += math.exp(option['logprob'])
+    elif indices:
+      unknown += math.exp(option['logprob'])
+  if len(alternatives) >= _TOP_LOGPROBS:
+    # What is not listed is at most as likely as the last alternative.
+    last = math.exp(min(o['logprob'] for o in alternatives))
+    unknown += last * probabilities.count(0.0)
+  total = sum(probabilities)
+  if not total or unknown > _MAX_UNKNOWN * total:
+    return {}
+  return {f'p_{i}': p / total for i, p in enumerate(probabilities)}
+
+
 class _ThinkingOptions(TypedDict, total=False):
   think: bool
 
@@ -48,6 +120,12 @@ class OllamaLanguageModel(language_model.LanguageModel):
   Explicit sampling seeds are forwarded to the provider. They can help compare
   repeated prompts on one host/model, but do not guarantee reproducibility
   across provider versions, hardware, or concurrent inference.
+
+  The info of `sample_choice` has the probability of each response as
+  `p_<index>`. These are the token probabilities of the model, whatever the
+  temperature is. They are left out if they are not known, for example if two
+  responses start with the same token or if the server does not send them.
+  Ollama does since 0.12.11, for local models.
   """
 
   def __init__(
@@ -167,6 +245,8 @@ class OllamaLanguageModel(language_model.LanguageModel):
               **({'seed': seed} if seed is not None else {}),
           },
           format=choice_schema,
+          logprobs=True,
+          top_logprobs=_TOP_LOGPROBS,
           keep_alive='10m',
           **self._thinking_options,
       )
@@ -199,8 +279,10 @@ class OllamaLanguageModel(language_model.LanguageModel):
           self._measurements.publish_datum(
               self._channel, {'choices_calls': attempts}
           )
-        debug = {}
-        return idx, responses[idx], debug
+        probabilities = _choice_probabilities(
+            response.get('logprobs') or (), responses
+        )
+        return idx, responses[idx], probabilities
 
     raise language_model.InvalidResponseError((
         f'Too many multiple choice attempts.\nLast attempt: {sample}, '
