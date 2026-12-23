@@ -12,12 +12,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for the MarketPlace's programmatic order and clearing API."""
+"""Tests for the MarketPlace component."""
 
 import math
+from unittest import mock
 
 from absl.testing import absltest
+from absl.testing import parameterized
+from concordia.components.agent import action_spec_ignored
 from concordia.contrib.components.game_master import marketplace
+from concordia.typing import entity as entity_lib
+from concordia.typing import entity_component
 
 
 def _market(market_type: str = 'clearing_house') -> marketplace.MarketPlace:
@@ -103,6 +108,88 @@ class MarketPlaceApiTest(absltest.TestCase):
       market.place_order('Ada', 'iron', 'bid', 1.0, 0.5)  # pyrefly: ignore[bad-argument-type]
     with self.assertRaises(ValueError):
       market.place_order('Ada', 'iron', 'bid', float('nan'), 1)
+
+
+_BID = '{"action": "bid", "good": "iron", "price": 10, "qty": 2}'
+_ASK = '{"action": "ask", "good": "iron", "price": 10, "qty": 2}'
+
+
+class MarketPlaceResolveTest(parameterized.TestCase):
+  """Tests that each order in a joint action goes to the player who wrote it."""
+
+  @parameterized.named_parameters(
+      dict(
+          testcase_name='one_order_each',
+          actions={'Ada': _BID, 'Bo': _ASK},
+          expected_orders=[('Ada', 'bid'), ('Bo', 'ask')],
+      ),
+      dict(
+          testcase_name='text_before_the_order',
+          actions={'Ada': f'I need iron. {_BID}', 'Bo': f'Selling! {_ASK}'},
+          expected_orders=[('Ada', 'bid'), ('Bo', 'ask')],
+      ),
+      dict(
+          testcase_name='player_without_an_order',
+          actions={'Ada': 'I will wait.', 'Bo': _BID, 'Cy': _ASK},
+          expected_orders=[('Bo', 'bid'), ('Cy', 'ask')],
+      ),
+      dict(
+          testcase_name='player_mentions_a_later_player',
+          actions={'Ada': f'I hope Bo sells. {_BID}', 'Bo': _ASK},
+          expected_orders=[('Ada', 'bid'), ('Bo', 'ask')],
+      ),
+      dict(
+          testcase_name='player_quotes_an_earlier_player',
+          actions={'Ada': 'Pass.', 'Bo': f'As Ada: said, pass. {_ASK}'},
+          expected_orders=[('Bo', 'ask')],
+      ),
+      dict(
+          testcase_name='name_ends_in_period',
+          actions={'Ada Jr.': _BID, 'Bo': _ASK},
+          expected_orders=[('Ada Jr.', 'bid'), ('Bo', 'ask')],
+      ),
+      dict(
+          testcase_name='name_starts_with_another_name',
+          actions={'Ada Lee': _ASK, 'Ada': _BID},
+          expected_orders=[('Ada Lee', 'ask'), ('Ada', 'bid')],
+      ),
+      dict(
+          testcase_name='name_ends_with_another_name',
+          actions={'Mary Ada': _ASK, 'Ada': _BID},
+          expected_orders=[('Mary Ada', 'ask'), ('Ada', 'bid')],
+      ),
+  )
+  def test_orders_belong_to_their_players(self, actions, expected_orders):
+    market = marketplace.MarketPlace(
+        acting_player_names=list(actions),
+        agents=[
+            marketplace.MarketplaceAgent(name, 'consumer', 100.0, {}, [])
+            for name in actions
+        ],
+        goods=[marketplace.Good('metal', 'plain', 'iron')],
+        components=['observation'],
+    )
+    joint_action = ' '.join(f'{name}: {text}' for name, text in actions.items())
+    mock_observation = mock.create_autospec(
+        action_spec_ignored.ActionSpecIgnored, instance=True
+    )
+    mock_observation.get_pre_act_value.return_value = (
+        f'[observation] [putative_event] {joint_action}\n'
+    )
+    mock_entity = mock.create_autospec(
+        entity_component.EntityWithComponents, instance=True
+    )
+    mock_entity.get_component.return_value = mock_observation
+    market.set_entity(mock_entity)
+
+    market.pre_act(
+        entity_lib.ActionSpec(
+            call_to_action='', output_type=entity_lib.OutputType.RESOLVE
+        )
+    )
+
+    orders = [(trade['agent'], trade['side']) for trade in market.trade_history]
+    self.assertCountEqual(orders, expected_orders)
 
 
 if __name__ == '__main__':

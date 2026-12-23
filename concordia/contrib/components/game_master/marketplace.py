@@ -558,6 +558,31 @@ class MarketPlace(
     )
     return float("nan"), []
 
+  def _split_actions(self, putative_event: str) -> Dict[str, str]:
+    """Splits a joint action into the text written by each acting player.
+
+    The engine starts each action with "<name>: ". The actions may all be on one
+    line, because the memory bank replaces newlines with spaces.
+
+    Args:
+      putative_event: The actions of all players.
+
+    Returns:
+      The text of each player's action, by player name.
+    """
+    names = "|".join(re.escape(name) for name in self._acting_player_names)
+    # The pieces are the text before the first name, then names and texts.
+    pieces = re.split(rf"(?<!\w)({names}):", putative_event)
+    actions = {}
+    current_player = None
+    for name, text in zip(pieces[1::2], pieces[2::2]):
+      # A name that already had its turn is part of the current player's text.
+      if name not in actions:
+        current_player = name
+        actions[name] = ""
+      actions[current_player] += text
+    return actions
+
   def _resolve(
       self,
       action_spec: entity_lib.ActionSpec,
@@ -585,16 +610,11 @@ class MarketPlace(
     if not putative_event_string:
       return "Error: No putative event found to resolve."
 
-    # Iterate through agents to find their action in the string.
+    actions = self._split_actions(putative_event_string)
     for agent_name in self._acting_player_names:
-      # Create a regex pattern to find the agent's name, followed by
-      # any characters (non-greedy), and then capture the first JSON block.
-      # This handles the narrative text between the name and the JSON.
-      # pattern = re.compile(rf"{re.escape(agent_name)}.*?(?P<json>\{{.*?\}})")
-      pattern = re.compile(
-          rf"\b{re.escape(agent_name)}\b.*?(?P<json>\{{.*?\}})", re.DOTALL
-      )
-      match = pattern.search(putative_event_string)
+      # Take the first JSON block in the agent's own action. There may be
+      # narrative text before it.
+      match = re.search(r"\{.*?\}", actions.get(agent_name, ""), re.DOTALL)
 
       if not match:
         self._log_self(
@@ -603,7 +623,7 @@ class MarketPlace(
         )
         continue
 
-      json_string = match.group("json")
+      json_string = match.group()
 
       try:
         action_json = json.loads(json_string)
