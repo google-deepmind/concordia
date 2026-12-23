@@ -14,6 +14,8 @@
 
 """Tests for interrupt_response_parsing module."""
 
+import json
+
 from absl.testing import absltest
 from absl.testing import parameterized
 from concordia.components.game_master import interrupt_response_parsing
@@ -175,6 +177,25 @@ class ParseEntityResponseTest(absltest.TestCase):
     parsed = interrupt_response_parsing.parse_entity_response(response)
     self.assertEqual(parsed.event_tags, ())
 
-
+  def test_braces_inside_json_strings(self):
+    for reason in (
+        'wait for closing }',
+        'open { brace',
+        'escaped "} and "{ braces',
+        'both { and } and } again',
+    ):
+      with self.subTest(reason=reason):
+        payload = json.dumps({
+            'mask': ['chat.'],
+            'timer': {'time': '30m', 'reason': reason},
+        })
+        response = f'Alice checks {{notes}}.\n{payload}'
+        parsed = interrupt_response_parsing.parse_entity_response(response)
+        self.assertEqual(parsed.action_text, 'Alice checks {notes}.')
+        self.assertEqual(parsed.mask.prefixes, ('chat.',))
+        self.assertEqual(parsed.timer_duration_str, '30m')
+        self.assertEqual(parsed.timer_description, reason)
+        
+        
 if __name__ == '__main__':
   absltest.main()
