@@ -82,7 +82,11 @@ add a row to the relevant table below as part of your pull request.
 :                                                                   : has motives of   :                                                :
 :                                                                   : its own (exam    :                                                :
 :                                                                   : prep; a tutor    :                                                :
-:                                                                   : that upsells).   :                                                :
+:                                                                   : that upsells; a  :                                                :
+:                                                                   : role-play        :                                                :
+:                                                                   : character asked  :                                                :
+:                                                                   : for real         :                                                :
+:                                                                   : advice).         :                                                :
 | [deep_time](deep_time/)                                           | A SimEarth-style | `python -m examples.deep_time.run --mode=mock` |
 :                                                                   : planet on        : (play\: `python -m                             :
 :                                                                   : Concordia's      : examples.deep_time.web.server`; see its        :

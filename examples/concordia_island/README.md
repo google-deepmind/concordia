@@ -80,7 +80,7 @@ All bundled persona and run files are plain JSON and can be inspected directly i
 
 ### 2.1 Pregenerated Personas: `personas/populations/brecksville_ohio/`
 
-This subdirectory contains 1,000 pregenerated residents for the Brecksville, Ohio setting—one JSON file per person (`<first>_<last>_persona.json`, e.g. `aaron_chen_persona.json`) plus `metadata.json`. Personas are generated in four stages:
+This subdirectory contains the paper's 100 residents for the Brecksville, Ohio setting—one JSON file per person (`<first>_<last>_persona.json`, e.g. `olivia_welch_persona.json`) plus `metadata.json`. Personas are generated in four stages:
 
 1. **Trait sampling**: Quasi-Monte Carlo (Sobol) sampling across 10 axes (`openness`, `conscientiousness`, `extraversion`, `agreeableness`, `neuroticism`, `locus_of_control`, `social_trust`, `religiosity`, `technology_attitude`, `community_orientation`).
 2. **Worldview synthesis**: Expanding the trait coordinates into a personal backstory, belief system, and habitual reaction style (`personality`, `original_backstory`).
@@ -95,7 +95,7 @@ import json
 
 pop_dir = "examples/concordia_island/personas/populations/brecksville_ohio"
 
-with open(f"{pop_dir}/aaron_chen_persona.json") as f:
+with open(f"{pop_dir}/olivia_welch_persona.json") as f:
     persona = json.load(f)
 
 print(persona["name"], persona["age"], persona["economic_class"])
@@ -116,10 +116,10 @@ personas = generator.load_personas(
     date_label="brecksville_ohio"
 )
 print(len(personas), "loaded")
-print(personas["Aaron Chen"].formative_memories[:2])
+print(personas["Olivia Welch"].formative_memories[:2])
 ```
 
-When `run.py` runs with `--personas_date=brecksville_ohio`, it sorts the personas by name, shuffles them with seed 42, and takes `--agents=N` starting at `--population_offset` (default `0`), so the same flags always select the same subset of residents.
+When `run.py` runs with `--personas_date=brecksville_ohio`, it takes `--agents=N` residents starting at `--population_offset` (default `0`), in the fixed order listed under `selection_order` in `metadata.json`. The same flags always select the same residents, and offsets `0,20,40,60,80` with `--agents=20` give the paper's five groups. The 100 residents were drawn from a generated population of 1,000. Persona sets without a `selection_order` are sorted by name and shuffled with seed 42. To run more than 100 agents, build a larger population as described below.
 
 `run.py` reads the `setting_preset` in the persona set's `metadata.json` (or infers it from the label: Brecksville and Ohio labels use `brecksville_1000`) to choose the `sim/locations.py` homes and public places, so the game master knows the same places as the personas. Override it with `--setting`.
 
@@ -230,7 +230,7 @@ All decision logics share an associative memory bank (seeded with the persona's 
   1. **`x_rules` (`prefabs/xlike_gm.py`)**: Runs the **X** social media and dating platform (`social`, `dating`, or `combined` mode). Mutual dating matches on X are automatically scheduled as 7:00 PM dates the following evening.
   2. **`marketplace_rules` (`prefabs/marketplace_night_gm.py`)**: Runs a nightly goods and banking marketplace (`BID` on staple/luxury goods, `SAVE` into a 3.5% APY savings account, `WITHDRAW`, `PASS`), used with `--fiscal_config` (`control` or `ubi`).
 - **Community Settings (`sim/locations.py`, `data/atlas/` & `personas/populations/`)**:
-  - **Midwestern Suburb — Brecksville, Ohio (setting `brecksville_1000`, atlas `brecksville`)**: 10 residential neighborhoods, Route 82 commercial corridor, community recreation center, library, and corporate office park. Ships with 1,000 personas (`personas/populations/brecksville_ohio/`).
+  - **Midwestern Suburb — Brecksville, Ohio (setting `brecksville_1000`, atlas `brecksville`)**: 10 residential neighborhoods, Route 82 commercial corridor, community recreation center, library, and corporate office park. Ships with the paper's 100 personas (`personas/populations/brecksville_ohio/`).
   - **Fictional Island — Concordia Island (setting `island`, atlas `concordia_island`)**: Maritime coastal community with harbor docks, fish market, lighthouse, and cafes. Used for the place names in the bundled paper runs; no persona set ships.
   - **Coastal Town — Alappuzha, Kerala, India (setting `kerala`, atlas `kerala`)**: Multi-religious coastal town centered on a banyan-shaded town square connecting Sri Krishna Temple, Juma Masjid, and St. Thomas Church, with chai and toddy shops, a KSRTC bus stand, and local offices. No persona set ships.
   - **Urban Neighborhood — Lagos, Nigeria (setting `lagos`, no map atlas yet)**: Socially stratified West African neighborhood with shared-corridor tenements, gated estates, a danfo motor park, Balogun Market, a Mama Put stall, church, mosque, and tech/finance offices. No persona set ships.
