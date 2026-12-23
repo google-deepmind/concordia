@@ -61,6 +61,11 @@ class ObservationToMemory(action_spec_ignored.ActionSpecIgnored):
   def _make_pre_act_value(self) -> str:
     return ''
 
+  def pre_act(self, action_spec: entity_lib.ActionSpec) -> str:
+    """Returns nothing: this component only adds observations to memory."""
+    del action_spec
+    return ''
+
   def get_state(self) -> entity_component.ComponentState:
     """Returns the state of the component."""
     return {
