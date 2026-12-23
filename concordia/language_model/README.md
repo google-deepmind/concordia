@@ -58,8 +58,10 @@ of generating text.
     `sample_text` is delegated to an optional generative model.
 
 `concordia.contrib.language_models.google.gemini_decision_model` provides a
-ready-made Gemini wrapper, and `examples/decision_model_questionnaire`
-administers the public-domain IPIP Big-Five markers with it.
+ready-made Gemini wrapper, and
+`concordia.contrib.language_models.ollama.ollama_decision_model` one for open
+decision models on the local machine. `examples/decision_model_questionnaire`
+administers the public-domain IPIP Big-Five markers with either of them.
 
 ## How to Write a Wrapper
 
