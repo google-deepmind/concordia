@@ -121,7 +121,7 @@ setuptools.setup(
         ],
         'ollama': [
             # Used in concordia.contrib.language_models.ollama
-            'ollama',
+            'ollama>=0.6.1',
         ],
         'openai': [
             # Used in concordia.contrib.language_models.openai
