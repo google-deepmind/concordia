@@ -129,6 +129,15 @@ class ChoiceOfComponentTest(unittest.TestCase):
     self.assertEqual(agent.act(), 'Consumer:\nChoice view:\nSELECTED\n')
     self.assertEqual(choice.get_pre_act_label(), 'Choice view')
 
+  def test_hidden_choice_delegates_get_entity(self):
+    choice = choice_of_component.ChoiceOfComponentWithoutPreAct(
+        _RecordingModel(), 'obs', ['selected'], pre_act_label='Choice view'
+    )
+    with self.assertRaises(RuntimeError):
+      choice.get_entity()
+    agent, _ = _agent(choice, dependent=False)
+    self.assertIs(choice.get_entity(), agent)
+
 
 if __name__ == '__main__':
   unittest.main()
