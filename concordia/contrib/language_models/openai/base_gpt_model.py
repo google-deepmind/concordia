@@ -102,13 +102,12 @@ class BaseGPTModel(language_model.LanguageModel):
         verbosity=verbosity,
     )
 
+    sample = response.choices[0].message.content or ''
     if self._measurements is not None:
       self._measurements.publish_datum(
-          self._channel,
-          {'raw_text_length': len(response.choices[0].message.content)},
+          self._channel, {'raw_text_length': len(sample)}
       )
-
-    return response.choices[0].message.content
+    return sample
 
   @override
   def sample_text(
