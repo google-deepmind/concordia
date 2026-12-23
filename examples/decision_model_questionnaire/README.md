@@ -2,10 +2,9 @@
 
 Administers a Likert questionnaire to a persona with a decision model (such as
 `gemini-decision-1` on the Gemini API, or `nimble` on your own machine). Instead
-of sampling one answer per item, the decision model returns a calibrated
-probability distribution over the response scale, so each item yields a
-distribution and an expected score, and each scale score is the mean expected
-keyed item score.
+of sampling one answer per item, the decision model returns a probability
+distribution over the response scale, so each item yields a distribution and an
+expected score, and each scale score is the mean expected keyed item score.
 
 ```shell
 export GEMINI_API_KEY=...
@@ -30,7 +29,9 @@ python -m examples.decision_model_questionnaire.run --api_type ollama \
     --persona "Alice is a shy, meticulous archivist who loves poetry."
 ```
 
-`nimble` has 9B parameters. `d3:4b` and `tev1` (4B) need less memory.
+`nimble` has 9B parameters. `tev1` (4B) and `d3:4b` (with Ollama 0.40.9 or
+later) need less memory. The probabilities of local models are not necessarily
+calibrated; see their model pages.
 
 Requires `pip install gdm-concordia[ollama]` with `ollama>=0.6.3` (the release
 that added `client.systemone`).

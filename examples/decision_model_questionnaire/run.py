@@ -14,7 +14,7 @@
 
 r"""Administer the IPIP Big-Five markers to a persona with a decision model.
 
-Each of the 50 items is answered by a decision model as a calibrated
+Each of the 50 items is answered by a decision model as a probability
 distribution over the 5-point accuracy scale; the script prints per-item
 distributions and the five scale scores.
 

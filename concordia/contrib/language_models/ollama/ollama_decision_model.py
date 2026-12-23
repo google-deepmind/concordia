@@ -39,10 +39,13 @@ Example:
 
 The limits are tighter than those of the Gemini API. Ollama documents up to 26
 options for a choice, 10 levels for a score, 64 questions in a call, and 64 KiB
-of text. A prompt that is longer than the context of the model is an error, so
-set OLLAMA_CONTEXT_LENGTH for agents with long prompts. Some models read less:
-`laya` cuts a prompt after 512 tokens, and with Ollama 0.40.25,
-`nemotron-3.5-decision` fails above 512.
+of text. A prompt that is longer than the context of the model is an error. The
+context has 8,192 tokens for `nimble` and 4,096 for `d3`. `laya` cuts a prompt
+after 512 tokens, and with Ollama 0.40.25, `nemotron-3.5-decision` fails above
+512.
+
+The probabilities are not necessarily calibrated. The model pages of `nimble`
+and `d3` advise to check them on your own data.
 """
 
 from collections.abc import Mapping
