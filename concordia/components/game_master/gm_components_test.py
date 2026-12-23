@@ -15,6 +15,7 @@
 """Test game master components."""
 
 import datetime
+from unittest import mock
 
 from absl.testing import absltest
 from absl.testing import parameterized
@@ -33,6 +34,7 @@ from concordia.components.game_master import terminate
 from concordia.components.game_master import world_state
 from concordia.contrib.data.questionnaires import depression_anxiety_stress_scale
 from concordia.language_model import no_language_model
+from concordia.typing import entity as entity_lib
 from concordia.utils import helper_functions
 import numpy as np
 
@@ -366,6 +368,32 @@ COMPONENT_FACTORIES = {
 
 class GMComponentTest(parameterized.TestCase):
   """Tests for game master components."""
+
+  def test_next_game_master_routes_by_rule_description(self):
+    model = no_language_model.NoLanguageModel()
+    rules = {"Harbor": "Resolve trade", "Arena": "Resolve combat"}
+    component = next_game_master.NextGameMaster(model, rules)
+    select_game_master = entity_lib.ActionSpec(
+        call_to_action="Pick a game master",
+        output_type=entity_lib.OutputType.NEXT_GAME_MASTER,
+        options=tuple(rules),
+    )
+
+    chosen_rules = iter(["Resolve combat", "Resolve trade"])
+
+    def choose_rule(prompt, responses):
+      rule = next(chosen_rules)
+      for index, label in enumerate(responses):
+        if f"({label}) {rule}" in prompt:
+          return index, label, {}
+      self.fail(f"Rule {rule!r} was not offered to the model")
+
+    with mock.patch.object(model, "sample_choice", side_effect=choose_rule):
+      self.assertEqual(component.pre_act(select_game_master), "Arena")
+      self.assertEqual(component.pre_act(entity_lib.DEFAULT_ACTION_SPEC), "")
+      self.assertEqual(component.get_currently_active_game_master(), "Arena")
+      self.assertEqual(component.pre_act(select_game_master), "Harbor")
+      self.assertEqual(component.get_currently_active_game_master(), "Harbor")
 
   @parameterized.named_parameters(
       dict(testcase_name="event_resolution", component_name="event_resolution"),
