@@ -105,6 +105,42 @@ class AllSimilarMemoriesLoggingTest(unittest.TestCase):
     self.assertEqual(agent.act(), '')
     self.assertNotIn('similar', agent.get_last_log())
 
+  def test_wrapped_delegates_get_entity(self):
+    similar = _wrapped()
+    with self.assertRaises(RuntimeError):
+      similar.get_entity()
+    agent = entity_agent.EntityAgent('Alice', _ContextAct(), _contexts(similar))
+    self.assertIs(similar.get_entity(), agent)
 
+  def test_wrapped_delegates_get_and_set_state(self):
+    source = all_similar_memories.AllSimilarMemoriesWithoutPreAct(
+        model=no_language_model.NoLanguageModel(),
+        memory_component_key='__memory__',
+        components=('display',),
+        num_memories_to_retrieve=3,
+        pre_act_label='Custom Similar',
+    )
+    source_agent = entity_agent.EntityAgent(
+        'Alice', _ContextAct(), _contexts(source)
+    )
+    saved_state = source_agent.get_state()
+    self.assertEqual(
+        source.get_state(),
+        {
+            'memory_component_key': '__memory__',
+            'components': ('display',),
+            'num_memories_to_retrieve': 3,
+            'pre_act_label': 'Custom Similar',
+        },
+    )
+
+    restored = _wrapped()
+    restored_agent = entity_agent.EntityAgent(
+        'Alice', _ContextAct(), _contexts(restored)
+    )
+    restored_agent.set_state(saved_state)
+    self.assertEqual(restored.get_state()['num_memories_to_retrieve'], 3)
+    self.assertEqual(restored.get_state()['components'], ('display',))
+    
 if __name__ == '__main__':
   unittest.main()
