@@ -62,8 +62,9 @@ def _choice_probabilities(
 
   Returns:
     `p_<index>` for each response, or nothing if the tokens do not show it. This
-    is the case if two responses start with the same token, or if a response
-    that is not among the alternatives could still have been likely.
+    is the case if two responses start with the same token, if a response starts
+    with a character that takes several tokens, or if a response that is not
+    among the alternatives could still have been likely.
   """
   text = ''.join(token['token'] for token in tokens)
   starts = list(_CHOICE_START.finditer(text))
@@ -80,16 +81,22 @@ def _choice_probabilities(
     return {}
   before = text[start.start() : end - len(token['token'])]
   alternatives = token.get('top_logprobs') or ()
-  if not alternatives:
+  if token['token'] not in [option['token'] for option in alternatives]:
+    # Some characters, such as emoji, take several tokens. Ollama sends them as
+    # one token with the alternatives of the last part.
     return {}
 
   values = [json.dumps(r, ensure_ascii=False)[1:] for r in responses]
+  ascii_starts = all(r[:1].isascii() for r in responses)
   probabilities = [0.0] * len(responses)
   unknown = 0.0
-  for option in {o['token']: o for o in (*alternatives, token)}.values():
+  for option in alternatives:
     match = _CHOICE_START.search(before + option['token'])
-    value = match.string[match.end() :] if match else ''
-    if not value:
+    if not match:
+      continue
+    # A part of a character is sent as an empty text or as U+FFFD.
+    value = match.string[match.end() :].rstrip('\ufffd')
+    if not value and ascii_starts:
       continue
     indices = [
         i

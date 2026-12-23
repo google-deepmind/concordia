@@ -203,6 +203,13 @@ class OllamaChoiceTest(parameterized.TestCase):
           {'b': 0.06, 'A': 0.5, 'both': 0.3, 'a': 0.02, 'c': 0.01},
           ('"}',),
       ),
+      # Parts of characters cannot start "a" or "b".
+      (
+          'parts_of_characters',
+          ('{"choice": "',),
+          {'b': 0.06, '': 0.5, '\ufffd': 0.3, 'a': 0.02},
+          ('"}',),
+      ),
   )
   def test_info_has_the_probability_of_each_response(
       self, before, options, after
@@ -267,6 +274,25 @@ class OllamaChoiceTest(parameterized.TestCase):
     self.client.generate.return_value = answer
     self.assertEqual(
         self.model.sample_choice('choose', responses), (0, 'yes', {})
+    )
+
+  @parameterized.named_parameters(('empty', ''), ('replaced', '\ufffd'))
+  def test_part_of_a_character_may_start_a_response(self, part):
+    self.client.generate.return_value = _answer(
+        ('{"choice": "',), {'no': 0.1, part: 0.9}, ('"}',)
+    )
+    self.assertEqual(
+        self.model.sample_choice('choose', ['🙂', 'no']), (1, 'no', {})
+    )
+
+  def test_character_that_takes_several_tokens(self):
+    # The emoji is sent as one token with the alternatives of its last part.
+    answer = _answer(('{"choice": "',), {'\ufffd': 0.9, 'no': 0.01}, ('"}',))
+    answer['response'] = '{"choice": "🙂"}'
+    answer['logprobs'][1]['token'] = '🙂'
+    self.client.generate.return_value = answer
+    self.assertEqual(
+        self.model.sample_choice('choose', ['🙂', 'no']), (0, '🙂', {})
     )
 
   def test_unlisted_response_is_unlikely_if_the_last_alternative_is(self):
