@@ -94,7 +94,10 @@ class ChoiceOfComponentWithoutPreAct(
 
   def set_entity(self, entity: entity_component.EntityWithComponents) -> None:
     self._component.set_entity(entity)
-
+    
+  def get_entity(self) -> entity_component.EntityWithComponents:
+    return self._component.get_entity()
+    
   def _make_pre_act_value(self) -> str:
     return ''
 
@@ -113,3 +116,10 @@ class ChoiceOfComponentWithoutPreAct(
 
   def update(self) -> None:
     self._component.update()
+
+  def get_state(self) -> entity_component.ComponentState:
+    return self._component.get_state()
+
+  def set_state(self, state: entity_component.ComponentState) -> None:
+    self._component.set_state(state)
+    
