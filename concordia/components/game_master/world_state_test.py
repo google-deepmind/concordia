@@ -109,6 +109,17 @@ class LocationsNormalizeTest(absltest.TestCase):
     locations = self._make_locations(['Home', 'Work'])
     self.assertEqual(locations._normalize_location('the Home base'), 'Home')
 
+  def test_most_specific_substring_match_wins(self):
+    for valid_locations in (
+        ['Market', 'Fish Market', 'Harbor'],
+        ['Fish Market', 'Market', 'Harbor'],
+    ):
+      locations = self._make_locations(valid_locations)
+      self.assertEqual(
+          locations._normalize_location('the fish market'), 'Fish Market'
+      )
+      self.assertEqual(locations._normalize_location('the market'), 'Market')
+
   def test_unknown_location_normalizes_to_empty(self):
     locations = self._make_locations(['Home', 'Work'])
     self.assertEqual(locations._normalize_location('School'), '')

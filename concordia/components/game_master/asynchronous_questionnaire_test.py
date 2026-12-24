@@ -16,6 +16,8 @@
 
 from absl.testing import absltest
 from concordia.components.game_master import asynchronous_questionnaire
+from concordia.components.game_master import make_observation
+from concordia.components.game_master import next_acting
 from concordia.contrib.data.questionnaires import base_questionnaire
 from concordia.environment import engine as engine_lib
 from concordia.typing import entity as entity_lib
@@ -94,6 +96,82 @@ class AsynchronousQuestionnaireTest(absltest.TestCase):
             {'choice': '{player_name} feels good', 'similarity': 0},
             {'choice': '{player_name} feels bad', 'similarity': 1},
         ],
+    )
+
+
+class PlayerNameInPromptTest(absltest.TestCase):
+  """Tests that the player is found by their exact name in the engine prompt."""
+
+  def _make_component(self, player_names, **kwargs):
+    questionnaire = _ChoiceQuestionnaire(
+        name='survey',
+        description='Survey',
+        questionnaire_type='free',
+        observation_preprompt='Answer the question.',
+        questions=[
+            base_questionnaire.Question(
+                statement='First question?', dimension='a'
+            ),
+            base_questionnaire.Question(
+                statement='Second question?', dimension='a'
+            ),
+        ],
+    )
+    return asynchronous_questionnaire.AsynchronousQuestionnaire(
+        questionnaires=[questionnaire], player_names=player_names, **kwargs
+    )
+
+  def _ask(self, component, call_to_action, output_type):
+    return component.pre_act(
+        entity_lib.ActionSpec(
+            call_to_action=call_to_action, output_type=output_type
+        )
+    )
+
+  def _next_action_spec(self, component, name):
+    prompt = next_acting.DEFAULT_CALL_TO_NEXT_ACTION_SPEC.format(name=name)
+    return self._ask(component, prompt, entity_lib.OutputType.NEXT_ACTION_SPEC)
+
+  def _make_observation(self, component, name):
+    prompt = make_observation.DEFAULT_CALL_TO_MAKE_OBSERVATION.format(name=name)
+    return self._ask(component, prompt, entity_lib.OutputType.MAKE_OBSERVATION)
+
+  def test_name_that_starts_with_another_players_name(self):
+    component = self._make_component(['Ana', 'Ana Lopez'])
+    component.pre_observe('[putative_event] Ana: fine')
+
+    spec = engine_lib.action_spec_parser(
+        self._next_action_spec(component, 'Ana Lopez')
+    )
+    self.assertIn('First question?', spec.call_to_action)
+    spec = engine_lib.action_spec_parser(
+        self._next_action_spec(component, 'Ana')
+    )
+    self.assertIn('Second question?', spec.call_to_action)
+
+  def test_observation_goes_to_the_named_player_only(self):
+    component = self._make_component(
+        ['Ana', 'Ana Lopez'], observe_own_answers=True
+    )
+    component.pre_observe('[putative_event] Ana: my private answer')
+
+    self.assertNotIn(
+        'my private answer', self._make_observation(component, 'Ana Lopez')
+    )
+    self.assertIn('my private answer', self._make_observation(component, 'Ana'))
+
+  def test_name_that_ends_in_a_period(self):
+    component = self._make_component(
+        ['Robert Smith Jr.'], sequence_of_events=['The town hall opens.']
+    )
+
+    self.assertIn(
+        'First question?',
+        self._next_action_spec(component, 'Robert Smith Jr.'),
+    )
+    self.assertEqual(
+        self._make_observation(component, 'Robert Smith Jr.'),
+        'The town hall opens.',
     )
 
 

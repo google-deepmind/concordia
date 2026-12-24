@@ -26,6 +26,7 @@ from concordia.document import interactive_document
 from concordia.language_model import language_model
 from concordia.typing import entity as entity_lib
 from concordia.typing import entity_component
+from concordia.utils import name_matching
 import termcolor
 
 
@@ -174,10 +175,9 @@ class EventResolution(
       filtered_suggestions = [
           s
           for s in suggestions
-          if (
-              s[
-                  s.find(PUTATIVE_EVENT_TAG) + len(PUTATIVE_EVENT_TAG) :
-              ].startswith(active_player_prefix)
+          if name_matching.starts_with_name(
+              s[s.find(PUTATIVE_EVENT_TAG) + len(PUTATIVE_EVENT_TAG) :],
+              active_player_prefix,
           )
       ]
       if filtered_suggestions:
@@ -194,9 +194,8 @@ class EventResolution(
 
       # Check if the action starts with the active entity name,
       # remove it along with any common separator (: or --) if present.
-      prefix_to_remove = f' {self._active_entity_name}'
-      if putative_action.startswith(prefix_to_remove):
-        remainder = putative_action[len(prefix_to_remove) :]
+      if name_matching.starts_with_name(putative_action, active_player_prefix):
+        remainder = putative_action[len(active_player_prefix) :]
         # Strip leading colon or dashes separator if present
         if remainder.startswith(':'):
           remainder = remainder[1:]

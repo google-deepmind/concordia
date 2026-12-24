@@ -106,6 +106,24 @@ class EventResolutionFilteringTest(parameterized.TestCase):
           active_player='Alice',
           expected_action='"Second message"',
       ),
+      dict(
+          testcase_name='active_player_name_is_prefix_of_other_player',
+          memory_contents=[
+              f'{PUTATIVE_EVENT_TAG} Bob: cooperate',
+              f'{PUTATIVE_EVENT_TAG} Bobby: defect',
+          ],
+          active_player='Bob',
+          expected_action='cooperate',
+      ),
+      dict(
+          testcase_name='active_player_name_is_prefix_of_other_speaker',
+          memory_contents=[
+              f'{PUTATIVE_EVENT_TAG} Bob -- "Hi."',
+              f'{PUTATIVE_EVENT_TAG} Bobby -- "Hey."',
+          ],
+          active_player='Bob',
+          expected_action='"Hi."',
+      ),
   )
   def test_filters_by_active_player(
       self, memory_contents, active_player, expected_action
