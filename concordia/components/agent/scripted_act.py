@@ -111,8 +111,8 @@ class ScriptedActComponent(
         if line['name'] == self.get_entity().name:
           self._lines.append(line['line'])
 
-    call_to_action = action_spec.call_to_action.format(
-        name=self.get_entity().name
+    call_to_action = action_spec.call_to_action.replace(
+        '{name}', self.get_entity().name
     )
     output = ''
     if self._prefix_entity_name:

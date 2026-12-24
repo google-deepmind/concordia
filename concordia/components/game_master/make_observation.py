@@ -16,6 +16,7 @@
 
 from collections.abc import Sequence
 import copy
+import re
 import threading
 from typing import Any
 
@@ -36,6 +37,30 @@ GET_ACTIVE_ENTITY_QUERY = (
     'Who is being asked about? Respond using only their name and no other '
     'words. Use their full name if known.'
 )
+
+
+def name_from_call_to_action(template: str, call_to_action: str) -> str | None:
+  """Returns the name that `template.format(name=...)` put in `call_to_action`.
+
+  The template may mention `{name}` more than once.
+
+  Args:
+    template: A call to action template with at least one `{name}`.
+    call_to_action: The formatted call to action.
+
+  Returns:
+    The name, or None if `call_to_action` doesn't match `template`.
+  """
+  parts = template.split('{name}')
+  if len(parts) < 2:
+    return None
+  pattern = (
+      re.escape(parts[0])
+      + '(?P<name>.*)'
+      + '(?P=name)'.join(re.escape(part) for part in parts[1:])
+  )
+  match = re.fullmatch(pattern, call_to_action, flags=re.DOTALL)
+  return match.group('name') if match else None
 
 
 class ObservationQueue:
@@ -166,18 +191,16 @@ class MakeObservation(entity_component.ContextComponent,
       self, call_to_action: str
   ) -> str:
     """Returns the name of the active entity."""
-    prefix, suffix = self._call_to_make_observation.split('{name}')
-    if not call_to_action.startswith(prefix):
+    name = name_from_call_to_action(
+        self._call_to_make_observation, call_to_action
+    )
+    if name is None:
       raise ValueError(
-          f'Call to action {call_to_action} does not start with prefix'
-          f' {prefix}. Check that call_to_make_observation is set correctly.'
+          f'Call to action {call_to_action} does not match'
+          f' {self._call_to_make_observation}. Check that'
+          ' call_to_make_observation is set correctly.'
       )
-    if not call_to_action.endswith(suffix):
-      raise ValueError(
-          f'Call to action {call_to_action} does not end with suffix {suffix}.'
-          ' Check that call_to_make_observation is set correctly.'
-      )
-    return call_to_action.removeprefix(prefix).removesuffix(suffix)
+    return name
 
   def pre_act(
       self,

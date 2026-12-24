@@ -103,6 +103,13 @@ class PuppetFallbackTest(unittest.TestCase):
     _, prompts = self._act(entity.OutputType.FREE, 'What should {other} do?')
     self.assertIn('What should {other} do?', prompts[0])
 
+  def test_unbalanced_brace_keeps_existing_fallback_behavior(self):
+    for question in ('Which set {a, b is better?', 'Reply as "Bob: } ..."'):
+      with self.subTest(question=question):
+        result, prompts = self._act(entity.OutputType.FREE, question)
+        self.assertEqual(result, 'Alice 1.25')
+        self.assertIn(question, prompts[0])
+
   def test_question_without_placeholder_is_unchanged(self):
     _, prompts = self._act(entity.OutputType.FREE, 'Pick an action.')
     self.assertIn('Pick an action.', prompts[0])
