@@ -196,8 +196,8 @@ def configure_scenes(
     pairs: Sequence[tuple[str, str]],
     num_games: int,
     call_to_speech: str,
-    call_to_propose: str,  # pylint: disable=unused-argument
-    call_to_accept: str,  # pylint: disable=unused-argument
+    call_to_propose: str,
+    call_to_accept: str,
     visual_scene_openings: Sequence[str],
     buyer_premise_template: str,
     seller_premise_template: str,
@@ -252,18 +252,19 @@ def configure_scenes(
       )
 
       # Decision scene (for actual proposal and acceptance)
-      decision_action_spec = entity_lib.ActionSpec(
-          call_to_action=(
-              "{name} must decide: propose a price or accept/reject the offer."
+      decision_action_specs = {
+          buyer_name: entity_lib.choice_action_spec(
+              call_to_action=call_to_propose, options=price_options
           ),
-          output_type=entity_lib.OutputType.CHOICE,
-          options=list(price_options) + ["accept", "reject"],
-      )
+          seller_name: entity_lib.choice_action_spec(
+              call_to_action=call_to_accept, options=("accept", "reject")
+          ),
+      }
 
       decision_scene_type = scene_lib.SceneTypeSpec(
           name=f"decision_game_{game_idx}",
           game_master_name="decision rules",
-          action_spec=decision_action_spec,
+          action_spec=decision_action_specs,
       )
 
       decision_premise = {
