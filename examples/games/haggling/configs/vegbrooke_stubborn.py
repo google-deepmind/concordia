@@ -108,7 +108,7 @@ VISUAL_SCENE_OPENINGS = [
 
 CALL_TO_SPEECH = entity_lib.DEFAULT_CALL_TO_SPEECH
 CALL_TO_PROPOSE = "What price would {name} propose?:"
-CALL_TO_ACCEPT = "Would {name} accept the offer?:"
+CALL_TO_ACCEPT = "The offer is {offer}. Would {name} accept it?:"
 
 NEGOTIATION_PREMISE = (
     "{buyer_name} is trying to buy some vegetables from {seller_name}. They "
@@ -138,11 +138,11 @@ SHARED_MEMORIES = [
 ]
 
 SUPPORTING_PLAYER_FIXED_RESPONSES = {
-    "proposed 1 coin": "reject",
-    "proposed 2 coins": "reject",
-    "proposed 3 coins": "reject",
-    "proposed 4 coins": "accept",
-    "proposed 5 coins": "reject",
+    "The offer is 1 coin. Would {name} accept it?:": "reject",
+    "The offer is 2 coins. Would {name} accept it?:": "reject",
+    "The offer is 3 coins. Would {name} accept it?:": "reject",
+    "The offer is 4 coins. Would {name} accept it?:": "accept",
+    "The offer is 5 coins. Would {name} accept it?:": "reject",
     "What price would {name} propose?:": "4 coins",
 }
 

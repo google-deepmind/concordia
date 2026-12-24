@@ -29,6 +29,7 @@ from concordia.components import game_master as gm_components
 from concordia.components.game_master import event_resolution as thought_chains_lib
 from examples.games.haggling import sequential_bargain_payoff
 from concordia.language_model import language_model
+from concordia.typing import entity as entity_lib
 from concordia.typing import prefab as prefab_lib
 from concordia.typing import scene as scene_lib
 
@@ -60,6 +61,26 @@ def _default_scores_to_observation(
     else:
       observations[player_name] = f'{player_name} broke even.'
   return observations
+
+
+class NextActionSpecWithOffer(
+    gm_components.next_acting.NextActionSpecFromSceneSpec
+):
+  """Fills `{offer}` in the scene's call to action with the buyer's offer."""
+
+  def __init__(self, *args, payoff_component_key: str, **kwargs):
+    super().__init__(*args, **kwargs)
+    self._payoff_component_key = payoff_component_key
+
+  def pre_act(self, action_spec: entity_lib.ActionSpec) -> str:
+    result = super().pre_act(action_spec)
+    if '{offer}' not in result:
+      return result
+    payoff = self.get_entity().get_component(
+        self._payoff_component_key,
+        type_=sequential_bargain_payoff.SequentialBargainPayoff,
+    )
+    return result.replace('{offer}', payoff.get_current_offer())
 
 
 @dataclasses.dataclass
@@ -175,12 +196,13 @@ class SequentialBargainGameMaster(prefab_lib.Prefab):
         scene_tracker_component_key=scene_tracker_key,
     )
 
-    next_action_spec = gm_components.next_acting.NextActionSpecFromSceneSpec(
+    bargain_payoff_key = 'sequential_bargain_payoff'
+    next_action_spec = NextActionSpecWithOffer(
         memory_component_key=actor_components.memory.DEFAULT_MEMORY_COMPONENT_KEY,
         scene_tracker_component_key=scene_tracker_key,
+        payoff_component_key=bargain_payoff_key,
     )
 
-    bargain_payoff_key = 'sequential_bargain_payoff'
     bargain_payoff = sequential_bargain_payoff.SequentialBargainPayoff(
         model=model,
         buyer_name=buyer_name,
