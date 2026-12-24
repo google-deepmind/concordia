@@ -128,6 +128,15 @@ class EntityNameExtractionTest(absltest.TestCase):
     )
     self.assertEqual(name, 'Bob The Builder')
 
+  def test_template_with_name_twice(self):
+    component = interrupt_make_observation.InterruptMakeObservation(
+        call_to_make_observation='What does {name} see? Only what {name} saw.'
+    )
+    name = component._get_entity_name(
+        'What does Alice see? Only what Alice saw.'
+    )
+    self.assertEqual(name, 'Alice')
+
   def test_fallback_to_full_string(self):
     component = interrupt_make_observation.InterruptMakeObservation()
     name = component._get_entity_name('Unrecognised format')

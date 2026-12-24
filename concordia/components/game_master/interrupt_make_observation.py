@@ -20,6 +20,7 @@ description.
 """
 
 from concordia.components.game_master import interrupt_scheduling
+from concordia.components.game_master import make_observation
 from concordia.typing import entity as entity_lib
 from concordia.typing import entity_component
 
@@ -110,13 +111,10 @@ class InterruptMakeObservation(
 
   def _get_entity_name(self, call_to_action: str) -> str:
     """Extracts entity name from the call_to_action string."""
-    prefix, suffix = self._call_to_make_observation.split('{name}')
-    if call_to_action.startswith(prefix):
-      name = call_to_action.removeprefix(prefix)
-      if suffix and name.endswith(suffix):
-        name = name.removesuffix(suffix)
-      return name
-    return call_to_action
+    name = make_observation.name_from_call_to_action(
+        self._call_to_make_observation, call_to_action
+    )
+    return call_to_action if name is None else name
 
   def get_state(self) -> entity_component.ComponentState:
     return {}

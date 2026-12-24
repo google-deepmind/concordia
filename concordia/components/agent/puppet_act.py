@@ -68,7 +68,7 @@ class PuppetActComponent(
     call_to_action = action_spec.call_to_action
     try:
       cta_formatted = call_to_action.format(name=self.get_entity().name)
-    except (KeyError, IndexError):
+    except (KeyError, IndexError, ValueError):
       cta_formatted = call_to_action
 
     formatted_fixed_responses = {
