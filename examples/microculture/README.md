@@ -25,7 +25,7 @@ of the false one:
 | People, 18 inches | 95% | 91% | 69% | 55% | 23% | 15% | 5%  | 1%  | 0%  | 0%  | 0%  |
 
 The students passed on both norms for a while, although nobody planted was left.
-The more extreme norm was lost sooner.
+The more extreme norm was lost sooner. Each row comes from only two groups.
 
 ## Play it with agents
 
