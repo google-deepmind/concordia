@@ -24,6 +24,7 @@ from concordia.components.agent import action_spec_ignored
 from concordia.components.agent import all_similar_memories
 from concordia.components.agent import concat_act_component
 from concordia.components.agent import constant
+from concordia.components.agent import image_text_act_component
 from concordia.components.agent import instructions
 from concordia.components.agent import memory
 from concordia.components.agent import observation
@@ -118,6 +119,18 @@ COMPONENT_FACTORIES = {
         "kwargs": {
             "model": no_language_model.NoLanguageModel(),
             "component_order": ["comp1_key", "comp2_key"],
+        },
+        "state_example": {},
+        "skip_keys": DEFAULT_SKIP_KEYS,
+    },
+    "image_text_act_component": {
+        "component_class": image_text_act_component.ImageTextActComponent,
+        "kwargs": {
+            "model": no_language_model.NoLanguageModel(),
+            "image_mode": "text_first",
+            "component_order": ["comp1_key", "comp2_key"],
+            "prefix_entity_name": False,
+            "randomize_choices": False,
         },
         "state_example": {},
         "skip_keys": DEFAULT_SKIP_KEYS,
@@ -244,6 +257,10 @@ class AgentComponentTest(parameterized.TestCase):
       dict(
           testcase_name="concat_act_component",
           component_name="concat_act_component",
+      ),
+      dict(
+          testcase_name="image_text_act_component",
+          component_name="image_text_act_component",
       ),
       dict(
           testcase_name="instructions",
