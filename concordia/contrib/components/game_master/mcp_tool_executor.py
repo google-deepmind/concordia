@@ -14,7 +14,7 @@
 
 """GameMaster component for executing MCP tools based on agent actions."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 import json
 import re
 from typing import Any
@@ -64,11 +64,28 @@ class MCPToolExecutor(entity_component.ContextComponent):
         type_=actor_components.memory.AssociativeMemory,
     )
 
-  def get_state(self):
-    return None
+  def get_state(self) -> entity_component.ComponentState:
+    return {'tool_results': [dict(entry) for entry in self._tool_results]}
 
-  def set_state(self, state) -> None:
-    pass
+  def set_state(self, state: entity_component.ComponentState) -> None:
+    if not state:
+      self._tool_results = []
+      return
+    raw_results = state.get('tool_results', ())
+    if not isinstance(raw_results, Sequence) or isinstance(
+        raw_results, (str, bytes)
+    ):
+      raise ValueError(
+          'Expected "tool_results" in state to be a sequence of mappings.'
+      )
+    results: list[dict[str, Any]] = []
+    for entry in raw_results:
+      if not isinstance(entry, Mapping):
+        raise ValueError(
+            'Expected each entry in "tool_results" to be a mapping.'
+        )
+      results.append(dict(entry))
+    self._tool_results = results
 
   def get_pre_act_value(self) -> str:
     if self._tool_results:
@@ -93,17 +110,18 @@ class MCPToolExecutor(entity_component.ContextComponent):
       return
 
     try:
-      result = (
-          f"Tool '{tool_info['tool']}' executed with args"
-          f" {tool_info['arguments']}"
-      )
+      tool_name = tool_info['tool']
+      arguments = tool_info.get('arguments')
+      if arguments is None:
+        arguments = {}
+      result = f"Tool '{tool_name}' executed with args {arguments}"
 
       memory = self._get_memory()
-      memory_entry = f"Tool '{tool_info['tool']}' returned: {result}"
+      memory_entry = f"Tool '{tool_name}' returned: {result}"
       memory.add(memory_entry)
 
       self._tool_results.append({
-          'tool': tool_info['tool'],
+          'tool': tool_name,
           'result': result[:200],
       })
 
@@ -159,13 +177,21 @@ If no tool is requested, respond with: {{"tool": null}}
 JSON response:"""
 
     try:
-      response = self._model.sample_text(prompt)
-      response = response.strip()
-      if response.startswith('```'):
-        response = re.sub(r'```json\s*|\s*```', '', response).strip()
+      response = self._model.sample_text(prompt).strip()
+      fence_match = re.search(
+          r'```(?:json)?\s*(.*?)\s*```',
+          response,
+          flags=re.DOTALL | re.IGNORECASE,
+      )
+      if fence_match:
+        response = fence_match.group(1).strip()
 
       data = json.loads(response)
-      if data.get('tool'):
+      if (
+          isinstance(data, dict)
+          and isinstance(data.get('tool'), str)
+          and data['tool'].strip()
+      ):
         return data
     except (json.JSONDecodeError, Exception):  # pylint: disable=broad-except
       pass
