@@ -14,7 +14,7 @@
 
 """GameMaster component for executing MCP tools based on agent actions."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 import json
 import re
 from typing import Any
@@ -78,7 +78,14 @@ class MCPToolExecutor(entity_component.ContextComponent):
       raise ValueError(
           'Expected "tool_results" in state to be a sequence of mappings.'
       )
-    self._tool_results = [dict(entry) for entry in raw_results]
+    results: list[dict[str, Any]] = []
+    for entry in raw_results:
+      if not isinstance(entry, Mapping):
+        raise ValueError(
+            'Expected each entry in "tool_results" to be a mapping.'
+        )
+      results.append(dict(entry))
+    self._tool_results = results
 
   def get_pre_act_value(self) -> str:
     if self._tool_results:

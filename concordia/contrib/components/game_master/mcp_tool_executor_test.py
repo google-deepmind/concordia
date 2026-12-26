@@ -117,7 +117,7 @@ class MCPToolExecutorTest(unittest.TestCase):
         executor.get_pre_act_value(),
         'MCP Tool Executor: No tools executed yet.',
     )
-    self.assertEqual(memory.get_all_memories_as_text(), ())
+    self.assertEqual(list(memory.get_all_memories_as_text()), [])
 
   def test_executes_tool_and_records_result_and_memory(self):
     model = _StubModel(
@@ -147,7 +147,7 @@ class MCPToolExecutorTest(unittest.TestCase):
         executor.update_after_event('Please call tool to list directory.')
         memory.update()
 
-        state = executor.get_state()
+        state: Any = executor.get_state()
         results = state['tool_results']
         self.assertEqual(len(results), 1)
         self.assertNotIn('error', results[0])
@@ -169,7 +169,8 @@ class MCPToolExecutorTest(unittest.TestCase):
     executor.update_after_event('Please get file info for /tmp/b.txt.')
     memory.update()
 
-    results = executor.get_state()['tool_results']
+    state: Any = executor.get_state()
+    results = state['tool_results']
     self.assertEqual(len(results), 1)
     self.assertEqual(results[0]['tool'], 'get_file_info')
     self.assertIn('/tmp/b.txt', results[0]['result'])
@@ -193,7 +194,7 @@ class MCPToolExecutorTest(unittest.TestCase):
         memory.update()
 
         self.assertEqual(executor.get_state(), {'tool_results': []})
-        self.assertEqual(memory.get_all_memories_as_text(), ())
+        self.assertEqual(list(memory.get_all_memories_as_text()), [])
 
   def test_handles_model_error_gracefully(self):
     model = _StubModel(error=RuntimeError('API timeout'))
@@ -203,7 +204,7 @@ class MCPToolExecutorTest(unittest.TestCase):
     memory.update()
 
     self.assertEqual(executor.get_state(), {'tool_results': []})
-    self.assertEqual(memory.get_all_memories_as_text(), ())
+    self.assertEqual(list(memory.get_all_memories_as_text()), [])
 
   def test_records_error_when_memory_add_fails(self):
     bank = basic_associative_memory.AssociativeMemoryBank(
@@ -217,9 +218,9 @@ class MCPToolExecutorTest(unittest.TestCase):
 
     executor.update_after_event('Please read file /tmp/a.txt.')
 
-    results = executor.get_state()['tool_results']
+    state: Any = executor.get_state()
     self.assertEqual(
-        results,
+        state['tool_results'],
         [{'tool': 'read_file', 'error': 'memory write failed'}],
     )
 
@@ -230,19 +231,19 @@ class MCPToolExecutorTest(unittest.TestCase):
     executor, _ = _build_executor(model)
     executor.update_after_event('Please read file /tmp/a.txt.')
 
-    snapshot = executor.get_state()
+    snapshot: Any = executor.get_state()
     serialized = json.loads(json.dumps(snapshot))
     snapshot['tool_results'][0]['tool'] = 'mutated'
 
-    self.assertEqual(executor.get_state()['tool_results'][0]['tool'],
-                     'read_file')
+    state_after: Any = executor.get_state()
+    self.assertEqual(state_after['tool_results'][0]['tool'], 'read_file')
 
     restored, _ = _build_executor(_StubModel())
     restored.set_state(serialized)
     serialized['tool_results'][0]['tool'] = 'mutated_after_restore'
 
-    self.assertEqual(restored.get_state()['tool_results'][0]['tool'],
-                     'read_file')
+    restored_state: Any = restored.get_state()
+    self.assertEqual(restored_state['tool_results'][0]['tool'], 'read_file')
     self.assertIn('read_file', restored.get_pre_act_value())
 
   def test_set_state_handles_legacy_none_and_empty_state(self):
@@ -252,7 +253,7 @@ class MCPToolExecutorTest(unittest.TestCase):
     executor, _ = _build_executor(model)
     executor.update_after_event('Please read file /tmp/a.txt.')
 
-    executor.set_state(None)  # type: ignore[arg-type]
+    executor.set_state(None)  # pyrefly: ignore[bad-argument-type]
     self.assertEqual(executor.get_state(), {'tool_results': []})
 
     executor.update_after_event('Please read file /tmp/a.txt.')
@@ -264,6 +265,12 @@ class MCPToolExecutorTest(unittest.TestCase):
 
     with self.assertRaises(ValueError):
       executor.set_state({'tool_results': 'not-a-sequence'})
+
+  def test_set_state_rejects_non_mapping_tool_result_entry(self):
+    executor, _ = _build_executor(_StubModel())
+
+    with self.assertRaises(ValueError):
+      executor.set_state({'tool_results': ['not-a-mapping']})
 
 
 if __name__ == '__main__':
