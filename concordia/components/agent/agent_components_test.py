@@ -33,6 +33,7 @@ from concordia.components.agent import puppet_act
 from concordia.components.agent import question_of_recent_memories
 from concordia.components.agent import report_function
 from concordia.components.agent import scripted_act
+from concordia.components.agent import select_act_component
 from concordia.components.game_master import next_game_master
 from concordia.components.game_master import switch_act
 from concordia.language_model import no_language_model
@@ -118,6 +119,17 @@ COMPONENT_FACTORIES = {
         "kwargs": {
             "model": no_language_model.NoLanguageModel(),
             "component_order": ["comp1_key", "comp2_key"],
+        },
+        "state_example": {},
+        "skip_keys": DEFAULT_SKIP_KEYS,
+    },
+    "select_act_component": {
+        "component_class": select_act_component.SelectActComponent,
+        "kwargs": {
+            "model": no_language_model.NoLanguageModel(),
+            "key": "comp1_key",
+            "prefix_entity_name": False,
+            "randomize_choices": False,
         },
         "state_example": {},
         "skip_keys": DEFAULT_SKIP_KEYS,
@@ -244,6 +256,10 @@ class AgentComponentTest(parameterized.TestCase):
       dict(
           testcase_name="concat_act_component",
           component_name="concat_act_component",
+      ),
+      dict(
+          testcase_name="select_act_component",
+          component_name="select_act_component",
       ),
       dict(
           testcase_name="instructions",
