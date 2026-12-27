@@ -56,6 +56,8 @@ class TruncateTest(parameterized.TestCase):
       ('single_delimiter', 'hello world', (' ',), 'hello'),
       ('delimiter_absent', 'hello', (' ',), 'hello'),
       ('multiple_delimiters', 'a.b,c', (',', '.'), 'a'),
+      ('lf_before_crlf', 'a\r\nb', ('\n', '\r\n'), 'a'),
+      ('crlf_before_lf', 'a\r\nb', ('\r\n', '\n'), 'a'),
       ('stops_at_first_occurrence', 'a-b-c', ('-',), 'a'),
   )
   def test_delimiters(self, string, delimiters, expected):
