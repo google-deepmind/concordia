@@ -110,21 +110,26 @@ def is_count_noun(x: str, model: language_model.LanguageModel) -> bool:
 
 def timedelta_to_readable_str(td: datetime.timedelta):
   """Converts a datetime.timedelta object to a readable string."""
+  days = td.days
   hours = td.seconds // 3600
   minutes = (td.seconds % 3600) // 60
   seconds = td.seconds % 60
 
   readable_str = []
+  if days > 0:
+    readable_str += [f'{days} day' if days == 1 else f'{days} days']
   if hours > 0:
+    if days > 0:
+      readable_str += [' and ']
     readable_str += [f'{hours} hour' if hours == 1 else f'{hours} hours']
   if minutes > 0:
-    if hours > 0:
-      readable_str += ' and '
+    if days > 0 or hours > 0:
+      readable_str += [' and ']
     readable_str += [
         f'{minutes} minute' if minutes == 1 else f'{minutes} minutes'
     ]
   if seconds > 0:
-    if hours > 0 or minutes > 0:
+    if days > 0 or hours > 0 or minutes > 0:
       readable_str += [' and ']
     readable_str += [
         f'{seconds} second' if seconds == 1 else f'{seconds} seconds'
