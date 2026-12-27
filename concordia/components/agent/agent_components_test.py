@@ -368,5 +368,27 @@ class ActionSpecIgnoredPreActTest(absltest.TestCase):
     self.assertEqual(chosen, "rules")
 
 
+class ScriptedActSetStateTest(absltest.TestCase):
+  """Tests that `ScriptedActComponent.set_state` takes effect after acting."""
+
+  def test_set_state_with_new_script_replaces_lines_already_read(self):
+    act = scripted_act.ScriptedActComponent(
+        model=no_language_model.NoLanguageModel(),
+        script=[{"name": "Alice", "line": "old line"}],
+        prefix_entity_name=False,
+    )
+    agent = entity_agent_with_logging.EntityAgentWithLogging(
+        agent_name="Alice", act_component=act
+    )
+    self.assertEqual(agent.act(), "old line")
+
+    act.set_state({
+        "script": [{"name": "Alice", "line": "new line"}],
+        "line_index": 0,
+    })
+
+    self.assertEqual(agent.act(), "new line")
+
+
 if __name__ == "__main__":
   absltest.main()

@@ -159,5 +159,8 @@ class ScriptedActComponent(
   def set_state(self, state: entity_component.ComponentState) -> None:
     if 'script' in state:
       self._script = list(state['script'])  # pyrefly: ignore[bad-argument-type, bad-assignment]
+      # Drop the lines cached from the previous script so that they are
+      # extracted again from the new one on the next action attempt.
+      self._lines = []
     if 'line_index' in state:
       self._line_index = int(state['line_index'])  # pyrefly: ignore[bad-argument-type]
