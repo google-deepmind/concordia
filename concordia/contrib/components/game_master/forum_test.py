@@ -622,6 +622,33 @@ class ForumStateSerializationTest(absltest.TestCase):
     self.assertLen(posts[0].replies, 1)
     self.assertEqual(fs1.get_state(), fs2.get_state())
 
+  def test_seen_posts_and_replies_stay_seen_in_a_new_forum(self):
+    fs1 = self._make_forum()
+    fs1.create_post(author='Alice', title='Old', content='C')
+    fs1.reply_to_post(post_id=0, author='Charlie', content='Old reply')
+    fs1.get_forum_summary_for_player('Bob')
+    state = json.loads(json.dumps(fs1.get_state()))
+
+    fs2 = self._make_forum()
+    fs2.set_state(state)
+    self.assertIn('No new activity', fs2.get_forum_summary_for_player('Bob'))
+
+  def test_new_posts_and_replies_are_shown_after_going_back(self):
+    fs = self._make_forum()
+    fs.create_post(author='Alice', title='Before', content='C')
+    fs.get_forum_summary_for_player('Bob')
+    state = fs.get_state()
+    fs.create_post(author='Alice', title='Undone', content='C')
+    fs.reply_to_post(post_id=0, author='Charlie', content='Undone reply')
+    fs.get_forum_summary_for_player('Bob')
+
+    fs.set_state(state)
+    fs.create_post(author='Alice', title='After', content='C')
+    fs.reply_to_post(post_id=0, author='Charlie', content='Reply after')
+    summary = fs.get_forum_summary_for_player('Bob')
+    self.assertIn('"After"', summary)
+    self.assertIn('Reply after', summary)
+
 
 class ForumStateHtmlTest(absltest.TestCase):
 
