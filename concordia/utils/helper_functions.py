@@ -108,6 +108,16 @@ def is_count_noun(x: str, model: language_model.LanguageModel) -> bool:
   return answer
 
 
+def cosine_similarity(x: np.ndarray, y: np.ndarray) -> float:
+  """Returns the cosine similarity of two vectors, or 0.0 if either is zero."""
+  x_norm = np.linalg.norm(x)
+  y_norm = np.linalg.norm(y)
+  if x_norm == 0 or y_norm == 0:
+    return 0.0
+  # Normalize before the product, which can overflow for small integer types.
+  return float(np.dot(x / x_norm, y / y_norm))
+
+
 def timedelta_to_readable_str(td: datetime.timedelta):
   """Converts a datetime.timedelta object to a readable string."""
   hours = td.seconds // 3600

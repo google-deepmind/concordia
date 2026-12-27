@@ -95,6 +95,19 @@ class OpenEndedQuestionnaireTest(absltest.TestCase):
     self.assertEqual(answer['value'][1], {'choice': 'bad', 'similarity': 0.0})
     self.assertIsNotNone(answer['embedding'])
 
+  def test_free_answer_similarity_ignores_embedding_length(self):
+    embeddings = {
+        'fine': np.array([1.0, 0.0]),
+        'good': np.array([2.0, 0.0]),
+        'bad': np.array([3.0, 4.0]),
+    }
+    component = self._make_component('open-ended', embedder=embeddings.get)
+    component.pre_observe('[putative_event] Alice: mood_0: fine')
+    good, bad = component.get_answers()[0]['Alice']['mood']['mood_0']['value']
+    # The longer embedding of 'bad' must not make it a better match.
+    self.assertAlmostEqual(good['similarity'], 1.0)
+    self.assertAlmostEqual(bad['similarity'], 0.6)
+
   def test_multiple_choice_answer_with_player_name_is_scored(self):
     component = self._make_component(
         'multiple_choice',
