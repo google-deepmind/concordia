@@ -97,11 +97,10 @@ class Measurements:
     """Closes the channel for the given name.
 
     Args:
-      channel: The channel to close. If the channel doesn't exist yet, it will
-        be created.
+      channel: The channel to close. If it does not exist, this does nothing.
     """
     with self._channels_lock:
-      del self._channels[channel]
+      self._channels.pop(channel, None)
 
   def close(self) -> None:
     """Closes all channels.
