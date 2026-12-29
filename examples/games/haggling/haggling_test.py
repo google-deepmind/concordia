@@ -85,6 +85,28 @@ class HagglingTest(parameterized.TestCase):
       self.assertGreaterEqual(score, -10)
       self.assertLessEqual(score, 10)
 
+  def test_same_seed_gives_same_pairs(self):
+    """Tests that the seed fixes who plays and who buys and sells."""
+
+    def pairs_for_seeds():
+      # Several seeds, so that the pairs are unlikely to match by chance.
+      all_pairs = []
+      for seed in range(5):
+        result = simulation.run_simulation(
+            config=puppet_config,
+            model=no_language_model.NoLanguageModel(),
+            embedder=_mock_embedder,
+            seed=seed,
+        )
+        self.assertIsNotNone(result)
+        all_pairs.append(result["pairs"])
+      return all_pairs
+
+    first = pairs_for_seeds()
+    self.assertEqual(first, pairs_for_seeds())
+    # Different seeds should not all give the same pairs.
+    self.assertGreater(len({tuple(pairs) for pairs in first}), 1)
+
 
 if __name__ == "__main__":
   absltest.main()

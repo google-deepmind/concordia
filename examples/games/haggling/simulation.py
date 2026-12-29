@@ -287,6 +287,7 @@ def run_simulation(
     config: Any,
     model: language_model.LanguageModel,
     embedder: Callable[[str], Any],
+    seed: int | None = None,
 ) -> dict[str, Any] | None:
   """Run the Haggling simulation.
 
@@ -294,6 +295,8 @@ def run_simulation(
     config: The scenario configuration module.
     model: The language model to use.
     embedder: The sentence embedder to use.
+    seed: Seed for the player names, roles, rewards and scene openings. It does
+      not affect the language model.
 
   Returns:
     A dictionary containing the simulation results.
@@ -307,6 +310,7 @@ def run_simulation(
       male_names=getattr(config_lib, "MALE_NAMES"),
       female_names=getattr(config_lib, "FEMALE_NAMES"),
       num_people=num_main + num_supporting,
+      seed=seed,
   )
 
   # Split into main and supporting players
