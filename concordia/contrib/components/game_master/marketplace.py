@@ -476,13 +476,19 @@ class MarketPlace(
     completed_orders = []
 
     # Only consider bids from consumers.
-    bids = [
-        o
-        for o in self._orderbooks[good_id]
-        if o.side == "bid" and o.price >= fixed_price
-    ]
+    submitted = [o for o in self._orderbooks[good_id] if o.side == "bid"]
+    bids = [o for o in submitted if o.price >= fixed_price]
+    underpriced = [o for o in submitted if o.price < fixed_price]
 
-    original_quantities = {id(o): o.qty for o in bids}
+    # Bids below the fixed price cannot trade, but their buyers are told why
+    # and the orders are logged as failed.
+    for order in underpriced:
+      self._agents[order.agent_id].queue.append(
+          f"Your bid for {order.qty} {good_id} at ${order.price:.2f} did not"
+          f" trade as it was below the fixed price of ${fixed_price:.2f}."
+      )
+
+    original_quantities = {id(o): o.qty for o in submitted}
     order_fulfillment = DefaultDict(
         lambda: {"filled_qty": 0, "total_value": 0.0}
     )
@@ -493,17 +499,21 @@ class MarketPlace(
             f"Your bid for {order.qty} {good_id} did not trade."
         )
       self._logtrade_history(
-          good_id, bids, original_quantities, order_fulfillment  # pyrefly: ignore[bad-argument-type]
+          good_id,
+          bids + underpriced,
+          original_quantities,  # pyrefly: ignore[bad-argument-type]
+          order_fulfillment,
       )
       return float("nan"), []
 
     random.shuffle(bids)  # Randomize who gets to buy if supply is limited
 
     for bid in bids:
-      if good_item.inventory == 0:
-        break  # Market is out of stock
-
       buyer = self._agents[bid.agent_id]
+      if good_item.inventory == 0:  # Market is out of stock
+        buyer.queue.append(f"Your bid for {bid.qty} {good_id} did not trade.")
+        continue
+
       qty_to_buy = min(bid.qty, good_item.inventory)
       trade_value = fixed_price * qty_to_buy
 
@@ -534,7 +544,10 @@ class MarketPlace(
         )
 
     self._logtrade_history(
-        good_id, bids, original_quantities, order_fulfillment  # pyrefly: ignore[bad-argument-type]
+        good_id,
+        bids + underpriced,
+        original_quantities,  # pyrefly: ignore[bad-argument-type]
+        order_fulfillment,
     )
     return fixed_price, completed_orders
 
