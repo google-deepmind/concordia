@@ -1324,6 +1324,8 @@ class ForumState(entity_component.ContextComponent):
           'notification_queue': {
               k: list(v) for k, v in self._notification_queue.items()
           },
+          'last_seen_post_id': dict(self._last_seen_post_id),
+          'last_seen_reply_id': dict(self._last_seen_reply_id),
           'last_seen_votes': {
               k: dict(v) for k, v in self._last_seen_votes.items()
           },
@@ -1367,6 +1369,8 @@ class ForumState(entity_component.ContextComponent):
             name: list(self._notification_queue.get(name, []))
             for name in self._player_names
         }
+      self._last_seen_post_id = dict(state.get('last_seen_post_id', {}))  # pyrefly: ignore[no-matching-overload]
+      self._last_seen_reply_id = dict(state.get('last_seen_reply_id', {}))  # pyrefly: ignore[no-matching-overload]
       for name in self._player_names:
         self._karma.setdefault(name, 0)
         self._notification_queue.setdefault(name, [])
