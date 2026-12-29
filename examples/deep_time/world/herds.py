@@ -419,10 +419,10 @@ class Herds:
             tuple(c) for c in cells
         ]
         best = max(free, key=lambda c: score[c])
-        near = [f for f in spare if steps((f.row, f.col), best) <= wander]
+        near = [f for f in spare if steps((f.row, f.col), best) <= wander]  # pyrefly: ignore[bad-argument-type]
         if near:
           flock = min(
-              near, key=lambda f, b=best: (steps((f.row, f.col), b), f.id)
+              near, key=lambda f, b=best: (steps((f.row, f.col), b), f.id)  # pyrefly: ignore[bad-argument-type]
           )
           spare.remove(flock)
           flock.row, flock.col = int(best[0]), int(best[1])
