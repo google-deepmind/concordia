@@ -68,6 +68,17 @@ class MeasurementsTest(absltest.TestCase):
     registry.publish_datum('fresh', 42)
     self.assertEqual(registry.get_last_datum('fresh'), 42)
 
+  def test_close_channel_ignores_missing_channel(self):
+    registry = measurements_lib.Measurements()
+    registry.publish_datum('keep', 1)
+    registry.publish_datum('drop', 2)
+
+    registry.close_channel('missing')
+    registry.close_channel('drop')
+    registry.close_channel('drop')
+
+    self.assertEqual(registry.get_all_channels(), {'keep': [1]})
+
   def test_close_channel_still_removes_single_channel(self):
     # Unchanged sibling API: close_channel removes exactly one channel.
     registry = measurements_lib.Measurements()
