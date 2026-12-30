@@ -85,6 +85,7 @@ class SpaceshipSystem(
     self._components = components
     self._verbose = verbose
     self._step_counter = 0
+    self._latest_output_type: entity_lib.OutputType | None = None
 
   def get_named_component_pre_act_value(self, component_name: str) -> str:
     """Returns the pre-act value of a named component of the parent entity."""
@@ -117,6 +118,7 @@ class SpaceshipSystem(
       self,
       action_spec: entity_lib.ActionSpec,
   ) -> str:
+    self._latest_output_type = action_spec.output_type
     result = ''
     if action_spec.output_type == entity_lib.OutputType.RESOLVE:
 
@@ -168,6 +170,10 @@ class SpaceshipSystem(
       self,
       event: str,
   ) -> str:
+    # `post_act` runs after every game master call, but only a resolved event
+    # can fix the system.
+    if self._latest_output_type != entity_lib.OutputType.RESOLVE:
+      return ''
 
     if self._is_failing:
       prompt = interactive_document.InteractiveDocument(self._model)
