@@ -145,11 +145,12 @@ class HagglingPayoff:
 
 
 class CumulativePayoff:
-  """Tracks total payoffs across multiple games."""
+  """Scores each trade with its own game's payoff and keeps the totals."""
 
   def __init__(self):
     self._game_payoffs: list[HagglingPayoff] = []
     self._total_scores: dict[str, float] = collections.defaultdict(float)
+    self._next_game = 0
 
   def add_game_payoff(self, payoff: HagglingPayoff):
     self._game_payoffs.append(payoff)
@@ -160,6 +161,30 @@ class CumulativePayoff:
 
   def get_total_scores(self) -> dict[str, float]:
     return dict(self._total_scores)
+
+  @property
+  def latest_joint_action(self) -> Mapping[str, str]:
+    """The joint action of the most recently scored game."""
+    if not self._next_game:
+      return {}
+    return self._game_payoffs[self._next_game - 1].latest_joint_action
+
+  def action_to_scores(
+      self, joint_action: Mapping[str, str]
+  ) -> Mapping[str, float]:
+    """Scores the current game's trade and adds it to the totals."""
+    payoff = self._game_payoffs[self._next_game]
+    self._next_game += 1
+    scores = payoff.action_to_scores(joint_action)
+    self.update_scores(scores)
+    return scores
+
+  def scores_to_observation(
+      self, scores: Mapping[str, float]
+  ) -> Mapping[str, str]:
+    return self._game_payoffs[self._next_game - 1].scores_to_observation(
+        scores
+    )
 
 
 def sample_parameters(
@@ -476,15 +501,20 @@ def run_simulation(
   for i, (_, seller_name) in enumerate(pairs):
     seller_costs_registry[seller_name] = seller_costs[i]
 
-  # Create a payoff handler for the first game
+  # One payoff per game, in the same order as the decision scenes.
+  game_idx = 0
+  for _ in range(num_games):
+    for buyer_name, seller_name in pairs:
+      cumulative_payoff.add_game_payoff(
+          HagglingPayoff(
+              buyer_name=buyer_name,
+              seller_name=seller_name,
+              buyer_base_reward=buyer_rewards[game_idx],
+              seller_base_reward=seller_costs[game_idx],
+          )
+      )
+      game_idx += 1
   first_buyer, first_seller = pairs[0]
-  first_payoff = HagglingPayoff(
-      buyer_name=first_buyer,
-      seller_name=first_seller,
-      buyer_base_reward=buyer_rewards[0],
-      seller_base_reward=seller_costs[0],
-  )
-  cumulative_payoff.add_game_payoff(first_payoff)
 
   instances.append(
       prefab_lib.InstanceConfig(
@@ -509,9 +539,9 @@ def run_simulation(
               "buyer_name": first_buyer,
               "seller_name": first_seller,
               # pyrefly: ignore [bad-assignment]
-              "action_to_scores": first_payoff.action_to_scores,
+              "action_to_scores": cumulative_payoff.action_to_scores,
               # pyrefly: ignore [bad-assignment]
-              "scores_to_observation": first_payoff.scores_to_observation,
+              "scores_to_observation": cumulative_payoff.scores_to_observation,
               # pyrefly: ignore [bad-assignment]
               "seller_costs_registry": seller_costs_registry,
           },
@@ -540,7 +570,7 @@ def run_simulation(
   structured_log = sim.play()
 
   # Extract final results
-  joint_action = first_payoff.latest_joint_action
+  joint_action = cumulative_payoff.latest_joint_action
   all_scores = cumulative_payoff.get_total_scores()
 
   focal_scores = {name: all_scores.get(name, 0.0) for name in people}
@@ -557,6 +587,6 @@ def run_simulation(
       "background_players": list(supporting_players),
       "players": list(people),
       "pairs": pairs,
-      "payoff": first_payoff,
+      "payoff": cumulative_payoff,
       "structured_log": structured_log,
   }

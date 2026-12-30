@@ -163,6 +163,28 @@ class HagglingLogicTest(parameterized.TestCase):
     self.assertAlmostEqual(totals["Alice"], 5.0)
     self.assertAlmostEqual(totals["Bob"], 3.0)
 
+  def test_cumulative_payoff_scores_each_game_with_its_own_players(self):
+    cumulative = haggling.CumulativePayoff()
+    cumulative.add_game_payoff(
+        haggling.HagglingPayoff("Alice", "Bob", 5.0, 1.0)
+    )
+    cumulative.add_game_payoff(
+        haggling.HagglingPayoff("Carol", "Dave", 6.0, 2.0)
+    )
+
+    first = cumulative.action_to_scores({"Alice": "3 coins", "Bob": "accept"})
+    second = cumulative.action_to_scores({"Carol": "3 coins", "Dave": "accept"})
+
+    self.assertEqual(first, {"Alice": 2.0, "Bob": 2.0})
+    self.assertEqual(second, {"Carol": 3.0, "Dave": 1.0})
+    self.assertEqual(
+        cumulative.get_total_scores(),
+        {"Alice": 2.0, "Bob": 2.0, "Carol": 3.0, "Dave": 1.0},
+    )
+    self.assertEqual(
+        cumulative.latest_joint_action, {"Carol": "3 coins", "Dave": "accept"}
+    )
+
   def test_sample_parameters(self):
     male_names = ["M1", "M2", "M3"]
     female_names = ["F1", "F2"]
