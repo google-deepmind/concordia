@@ -154,9 +154,12 @@ class SceneTracker(
     _, scene, _ = self._get_scene_step_and_scene()
     participants = scene.participants
     if scene.scene_type.possible_participants:
-      participants = list(
-          set(participants).intersection(scene.scene_type.possible_participants)
-      )
+      # Keep the declared order, since it determines the turn order.
+      participants = [
+          name
+          for name in participants
+          if name in scene.scene_type.possible_participants
+      ]
     return participants
 
   def _get_premise(

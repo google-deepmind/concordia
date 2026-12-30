@@ -140,6 +140,22 @@ class SceneTrackerPremiseQueuingTest(absltest.TestCase):
     # Verify no premises were queued (marker exists) - no add_to_queue calls
     self.assertEqual(self.mock_observation.add_to_queue.call_count, 0)
 
+  def test_possible_participants_keep_declared_order(self):
+    participants = [f"Player {i}" for i in range(10)]
+    self.scenes = [
+        scene_lib.SceneSpec(
+            scene_type=scene_lib.SceneTypeSpec(
+                name="restricted",
+                possible_participants=["Outsider", *reversed(participants[1:])],
+            ),
+            participants=participants,
+            num_rounds=1,
+        )
+    ]
+    tracker = self._create_tracker_with_mocks()
+
+    self.assertEqual(tracker.get_participants(), participants[1:])
+
   def test_state_round_trip_preserves_scene_data(self):
     tracker = self._create_tracker_with_mocks(existing_markers=[])
     state = tracker.get_state()
