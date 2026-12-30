@@ -81,6 +81,14 @@ class NextActing(
     if not self._player_names:
       raise ValueError('No player names provided.')
 
+  def remove_actor_from_sequence(self, actor_name: str) -> None:
+    """Removes a player, so that they are never selected again."""
+    if actor_name not in self._player_names:
+      raise ValueError(f'Actor {actor_name} not found in player names.')
+    self._player_names = [
+        name for name in self._player_names if name != actor_name
+    ]
+
   def _get_named_component_pre_act_value(self, component_name: str) -> str:
     """Returns the pre-act value of a named component of the parent entity."""
     return (
@@ -129,11 +137,14 @@ class NextActing(
     """Returns the state of the component."""
     return {
         'currently_active_player': self._currently_active_player,
+        'player_names': list(self._player_names),
     }
 
   def set_state(self, state: entity_component.ComponentState) -> None:
     """Sets the state of the component."""
     self._currently_active_player = state['currently_active_player']
+    if 'player_names' in state:
+      self._player_names = list(state['player_names'])  # pyrefly: ignore[bad-argument-type, bad-assignment]
 
 
 class NextActingAllEntities(entity_component.ContextComponent):
@@ -370,6 +381,27 @@ class NextActingInRandomOrder(entity_component.ContextComponent):
 
     self._currently_active_player_idx = None
 
+  def remove_actor_from_sequence(self, actor_name: str) -> None:
+    """Removes a player, so that they are never selected again."""
+    if actor_name not in self._player_names:
+      raise ValueError(f'Actor {actor_name} not found in player names.')
+    removed_idx = self._player_names.index(actor_name)
+    # Players after the removed one move up by one place.
+    self._currently_available_indices = [
+        idx - 1 if idx > removed_idx else idx
+        for idx in self._currently_available_indices
+        if idx != removed_idx
+    ]
+    active_idx = self._currently_active_player_idx
+    if active_idx is not None:
+      if active_idx == removed_idx:
+        self._currently_active_player_idx = None
+      elif active_idx > removed_idx:
+        self._currently_active_player_idx = active_idx - 1
+    self._player_names = [
+        name for name in self._player_names if name != actor_name
+    ]
+
   def pre_act(
       self,
       action_spec: entity_lib.ActionSpec,
@@ -401,6 +433,7 @@ class NextActingInRandomOrder(entity_component.ContextComponent):
     return {
         'currently_active_player_idx': self._currently_active_player_idx,
         'currently_available_indices': self._currently_available_indices,
+        'player_names': list(self._player_names),
     }
 
   def set_state(self, state: entity_component.ComponentState) -> None:
@@ -409,6 +442,8 @@ class NextActingInRandomOrder(entity_component.ContextComponent):
     self._currently_available_indices = list(  # pyrefly: ignore[bad-assignment]
         state['currently_available_indices']  # pyrefly: ignore[bad-argument-type]
     )
+    if 'player_names' in state:
+      self._player_names = list(state['player_names'])  # pyrefly: ignore[bad-argument-type, bad-assignment]
 
 
 class NextActingFromSceneSpec(

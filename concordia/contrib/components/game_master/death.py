@@ -68,7 +68,7 @@ class Death(
       observation_component_key: The name of the observation component.
       fixed_order_next_acting_component_key: The name of the next acting
         component, so that the game master can remove the actor from the
-        sequence of players. Currently, only fixed order component is supported.
+        sequence of players. It must have a `remove_actor_from_sequence` method.
       death_message: The message to display when an actor dies.
       components: The names of the components to condition the system on.
       verbose: Whether to print verbose debug information.
@@ -194,13 +194,13 @@ class Death(
         self._actors_names.remove(actor)
       if self._verbose:
         logging.info(self._death_message.format(actor_name=who_died_str))
-    else:
-      if not self._actors_names:
-        terminator = self.get_entity().get_component(
-            self._terminator_component_key,
-            type_=terminate_component_module.Terminate,
-        )
-        terminator.terminate()
+
+    if not self._actors_names:
+      terminator = self.get_entity().get_component(
+          self._terminator_component_key,
+          type_=terminate_component_module.Terminate,
+      )
+      terminator.terminate()
 
     return ''
 
