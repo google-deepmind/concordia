@@ -203,6 +203,13 @@ class DeathTest(unittest.TestCase):
     gm.agent.act(_RESOLVE)
     self.assertTrue(gm.terminated())
 
+  def test_terminates_as_soon_as_the_last_actor_dies(self):
+    gm = _GameMaster(
+        _ScriptedModel(died=True, who='Alice, Bob'), actors=('Alice', 'Bob')
+    )
+    gm.agent.act(_RESOLVE)
+    self.assertTrue(gm.terminated())
+
   def test_state_round_trip(self):
     gm = _GameMaster(_ScriptedModel(died=True, who='Bob'))
     gm.agent.act(_RESOLVE)
