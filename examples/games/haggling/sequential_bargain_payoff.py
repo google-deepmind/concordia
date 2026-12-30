@@ -313,6 +313,12 @@ class SequentialBargainPayoff(
         )
     return ''
 
+  def get_current_offer(self) -> str:
+    """Return the buyer's offer in the current scene, or '' before it."""
+    buyer, _ = self._get_current_buyer_and_seller()
+    joint_action = dict(self._partial_joint_action)  # pyrefly: ignore[no-matching-overload]
+    return joint_action.get(buyer) or ''
+
   def get_scores(self) -> Mapping[str, float]:
     """Return the cumulative score for each player."""
     return self._player_scores
