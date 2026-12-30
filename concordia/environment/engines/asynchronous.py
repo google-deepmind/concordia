@@ -386,6 +386,9 @@ class Asynchronous(engine_lib.Engine):
     """
     if game_masters is None:
       game_masters = [game_master]
+    # Keep this run's collector even if a later run_loop replaces it, so a
+    # loop still finishing after its run crashed can't log into the next run.
+    collector = self._collector
     gm_measurements = _get_reactive_measurements(game_master)
     entity_measurements = _get_reactive_measurements(entity)
 
@@ -397,6 +400,17 @@ class Asynchronous(engine_lib.Engine):
     thread_id = threading.current_thread().ident
     if hasattr(game_master, 'set_capture_key_for_thread'):
       game_master.set_capture_key_for_thread(thread_id, entity.name)
+
+    def checkpoint(iteration: int) -> None:
+      # Called after every iteration, including ones in which the entity
+      # doesn't act, so an idle entity's loop still checkpoints.
+      if checkpoint_callback is not None:
+        logging.debug(
+            'Calling checkpoint callback for %s at iteration %s',
+            entity.name,
+            iteration,
+        )
+        checkpoint_callback(iteration)
 
     iteration = 0
     try:
@@ -458,12 +472,14 @@ class Asynchronous(engine_lib.Engine):
         )
         iteration += 1
         if not acting_entities:
+          checkpoint(iteration)
           terminate_event.wait(self._sleep_time)
           continue
 
         action_spec = action_specs[0]
 
         if action_spec.output_type == entity_lib.OutputType.SKIP_THIS_STEP:
+          checkpoint(iteration)
           terminate_event.wait(self._sleep_time)
           continue
 
@@ -515,7 +531,7 @@ class Asynchronous(engine_lib.Engine):
           log_entry['resolve'] = resolve_log
 
         if log is not None:
-          self._collector.emit(
+          collector.emit(
               collector_lib.RawLogEvent(
                   step=iteration,
                   entity_name=entity.name,
@@ -526,13 +542,7 @@ class Asynchronous(engine_lib.Engine):
               )
           )
 
-        if checkpoint_callback is not None:
-          logging.debug(
-              'Calling checkpoint callback for %s at iteration %s',
-              entity.name,
-              iteration,
-          )
-          checkpoint_callback(iteration)
+        checkpoint(iteration)
 
         if step_callback is not None:
           step_data = step_controller_lib.StepData(
@@ -572,6 +582,10 @@ class Asynchronous(engine_lib.Engine):
     if not game_masters:
       raise ValueError('No game masters provided.')
 
+    # A fresh collector per run: nothing left over from an earlier run that
+    # raised can end up in this run's log.
+    collector = collector_lib.AsyncLogCollector()
+    self._collector = collector
     self._log_list = log
 
     game_master = game_masters[0]
@@ -681,7 +695,8 @@ class Asynchronous(engine_lib.Engine):
     except BaseException:
       terminate_event.set()  # Stop the loops still running.
       raise
-
-    if log is not None:
-      self._collector.materialize(log)
-    self._log_list = None
+    finally:
+      # Also on error, so the steps that completed before it are kept.
+      if log is not None:
+        collector.materialize(log)
+      self._log_list = None

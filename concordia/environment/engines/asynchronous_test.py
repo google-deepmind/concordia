@@ -130,6 +130,19 @@ class SelectiveGMEntity(entity_agent_with_logging.EntityAgentWithLogging):
       raise ValueError(f'Unsupported output type: {action_spec.output_type}')
 
 
+class FailsOnSecondActEntity(MockEntity):
+  """Acts once, then raises like a failing model call."""
+
+  @override
+  def act(
+      self,
+      action_spec: entity_lib.ActionSpec = entity_lib.DEFAULT_ACTION_SPEC,
+  ) -> str:
+    if self._act_count >= 1:
+      raise RuntimeError('model API error')
+    return super().act(action_spec)
+
+
 class AsynchronousTest(absltest.TestCase):
 
   def test_run_loop(self):
@@ -597,6 +610,132 @@ class AsynchronousTest(absltest.TestCase):
 
     self.assertFalse(runner.is_alive())
     self.assertEqual(entity._act_count, 0)
+
+  def test_first_entity_checkpoints_while_it_is_idle(self):
+    env = asynchronous.Asynchronous(sleep_time=0.0)
+    gm = SelectiveGMEntity(
+        name='game_master', eligible_names=[_ENTITY_NAMES[1]]
+    )
+    idle = MockEntity(name=_ENTITY_NAMES[0])
+    busy = MockEntity(name=_ENTITY_NAMES[1])
+    checkpoints = []
+
+    env.run_loop(
+        game_masters=[gm],
+        entities=[idle, busy],
+        max_steps=3,
+        checkpoint_callback=checkpoints.append,
+    )
+
+    self.assertEqual(idle._act_count, 0)
+    self.assertEqual(busy._act_count, 3)
+    self.assertEqual(checkpoints, [1, 2, 3])
+
+  def test_completed_steps_are_logged_when_the_run_raises(self):
+    env = asynchronous.Asynchronous(sleep_time=0.0)
+    gm = SelectiveGMEntity(
+        name='game_master', eligible_names=[_ENTITY_NAMES[0]]
+    )
+    log = []
+
+    with self.assertRaisesRegex(RuntimeError, 'model API error'):
+      env.run_loop(
+          game_masters=[gm],
+          entities=[FailsOnSecondActEntity(name=_ENTITY_NAMES[0])],
+          max_steps=5,
+          log=log,
+      )
+
+    self.assertEqual([entry['thread'] for entry in log], [_ENTITY_NAMES[0]])
+
+  def test_a_run_that_raised_does_not_log_into_the_next_run(self):
+    env = asynchronous.Asynchronous(sleep_time=0.0)
+    gm = SelectiveGMEntity(
+        name='game_master', eligible_names=list(_ENTITY_NAMES)
+    )
+    with self.assertRaisesRegex(RuntimeError, 'model API error'):
+      env.run_loop(
+          game_masters=[gm],
+          entities=[FailsOnSecondActEntity(name=_ENTITY_NAMES[0])],
+          max_steps=5,
+          log=[],
+      )
+    log = []
+
+    env.run_loop(
+        game_masters=[gm],
+        entities=[MockEntity(name=_ENTITY_NAMES[1])],
+        max_steps=1,
+        log=log,
+    )
+
+    self.assertEqual([entry['thread'] for entry in log], [_ENTITY_NAMES[1]])
+
+  def test_a_loop_finishing_after_its_run_raised_does_not_log_into_the_next(
+      self,
+  ):
+    env = asynchronous.Asynchronous(sleep_time=0.0)
+    gm = SelectiveGMEntity(
+        name='game_master', eligible_names=['failing', 'slow']
+    )
+    slow_in_act = threading.Event()
+    release_slow = threading.Event()
+    slow_thread: list[threading.Thread] = []
+
+    class FailingEntity(MockEntity):
+
+      @override
+      def act(
+          self,
+          action_spec: entity_lib.ActionSpec = entity_lib.DEFAULT_ACTION_SPEC,
+      ) -> str:
+        slow_in_act.wait(timeout=5.0)
+        raise RuntimeError('model API error')
+
+    class SlowEntity(MockEntity):
+
+      @override
+      def act(
+          self,
+          action_spec: entity_lib.ActionSpec = entity_lib.DEFAULT_ACTION_SPEC,
+      ) -> str:
+        slow_thread.append(threading.current_thread())
+        slow_in_act.set()
+        release_slow.wait(timeout=5.0)
+        return super().act(action_spec)
+
+    class NextRunEntity(MockEntity):
+
+      @override
+      def act(
+          self,
+          action_spec: entity_lib.ActionSpec = entity_lib.DEFAULT_ACTION_SPEC,
+      ) -> str:
+        # The slow loop of the run that raised finishes its step only now,
+        # while this next run is going.
+        release_slow.set()
+        slow_thread[0].join(timeout=5.0)
+        return super().act(action_spec)
+
+    with self.assertRaisesRegex(RuntimeError, 'model API error'):
+      env.run_loop(
+          game_masters=[gm],
+          entities=[FailingEntity('failing'), SlowEntity('slow')],
+          max_steps=5,
+          log=[],
+      )
+    gm.set_eligible([_ENTITY_NAMES[0]])
+    log = []
+
+    env.run_loop(
+        game_masters=[gm],
+        entities=[NextRunEntity(name=_ENTITY_NAMES[0])],
+        max_steps=1,
+        log=log,
+    )
+
+    self.assertFalse(slow_thread[0].is_alive())
+    self.assertEqual([entry['thread'] for entry in log], [_ENTITY_NAMES[0]])
 
 
 if __name__ == '__main__':
