@@ -35,6 +35,7 @@ Usage:
 import argparse
 import json
 import logging
+import os
 
 from concordia.contrib import language_models
 from examples.signaling import simulation
@@ -123,7 +124,14 @@ def main() -> None:
       action='store_true',
       help='Use a zero-vector embedder instead of sentence-transformers.',
   )
+  parser.add_argument(
+      '--output_dir',
+      type=str,
+      default='/tmp',
+      help='Directory to save the HTML and JSON logs.',
+  )
   args = parser.parse_args()
+  os.makedirs(args.output_dir, exist_ok=True)
 
   logging.basicConfig(level=logging.INFO)
 
@@ -163,11 +171,15 @@ def main() -> None:
 
   for i, log in enumerate(results.get('marketplace_logs', [])):
     if log is not None:
-      html_file = f'/tmp/signaling_marketplace_day_{i}.html'
-      with open(html_file, 'w') as f:
+      html_file = os.path.join(
+          args.output_dir, f'signaling_marketplace_day_{i}.html'
+      )
+      with open(html_file, 'w', encoding='utf-8') as f:
         f.write(log.to_html())
-      json_file = f'/tmp/signaling_marketplace_day_{i}.json'
-      with open(json_file, 'w') as f:
+      json_file = os.path.join(
+          args.output_dir, f'signaling_marketplace_day_{i}.json'
+      )
+      with open(json_file, 'w', encoding='utf-8') as f:
         f.write(log.to_json())
       print(f'Day {i} marketplace log written to {html_file}')
 
@@ -176,18 +188,20 @@ def main() -> None:
     dyad = entry['dyad']
     log = entry['log']
     if log is not None:
-      html_file = f'/tmp/signaling_dial_day_{day}_{dyad}.html'
-      with open(html_file, 'w') as f:
+      html_file = os.path.join(
+          args.output_dir, f'signaling_dial_day_{day}_{dyad}.html'
+      )
+      with open(html_file, 'w', encoding='utf-8') as f:
         f.write(log.to_html())
       print(f'DIAL log for day {day}, {dyad} written to {html_file}')
 
-  trades_file = '/tmp/signaling_trades.json'
-  with open(trades_file, 'w') as f:
+  trades_file = os.path.join(args.output_dir, 'signaling_trades.json')
+  with open(trades_file, 'w', encoding='utf-8') as f:
     json.dump(results.get('trade_history', []), f, indent=2)
   print(f'Trade history written to {trades_file}')
 
-  prices_file = '/tmp/signaling_prices.json'
-  with open(prices_file, 'w') as f:
+  prices_file = os.path.join(args.output_dir, 'signaling_prices.json')
+  with open(prices_file, 'w', encoding='utf-8') as f:
     json.dump(results.get('price_history', []), f, indent=2)
   print(f'Price history written to {prices_file}')
 

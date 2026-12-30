@@ -28,6 +28,7 @@ Usage:
 
 import argparse
 import importlib
+import os
 import sys
 
 from concordia.contrib import language_models
@@ -118,7 +119,14 @@ def main() -> None:
           "Options: basic__Entity, rational__Entity, puppet__Entity, etc."
       ),
   )
+  parser.add_argument(
+      "--output_dir",
+      type=str,
+      default="/tmp",
+      help="Directory to save the HTML and JSON logs.",
+  )
   args = parser.parse_args()
+  os.makedirs(args.output_dir, exist_ok=True)
 
   game = args.game
   scenario = args.scenario or _DEFAULT_SCENARIOS.get(game)
@@ -183,13 +191,17 @@ def main() -> None:
   if results and "structured_log" in results:
     structured_log = results["structured_log"]
 
-    html_file = f"/tmp/simulation_results_{game}_{scenario}.html"
-    with open(html_file, "w") as f:
+    html_file = os.path.join(
+        args.output_dir, f"simulation_results_{game}_{scenario}.html"
+    )
+    with open(html_file, "w", encoding="utf-8") as f:
       f.write(structured_log.to_html())
     print(f"HTML results written to {html_file}")
 
-    json_file = f"/tmp/simulation_log_{game}_{scenario}.json"
-    with open(json_file, "w") as f:
+    json_file = os.path.join(
+        args.output_dir, f"simulation_log_{game}_{scenario}.json"
+    )
+    with open(json_file, "w", encoding="utf-8") as f:
       f.write(structured_log.to_json())
     print(f"JSON log written to {json_file}")
 
