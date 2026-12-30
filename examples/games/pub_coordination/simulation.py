@@ -54,6 +54,7 @@ class PubCoordinationPayoff:
     self._option_multipliers = option_multipliers
     self._relational_matrix = relational_matrix
     self._latest_joint_action = {}
+    self._latest_scores = {}
 
   @property
   def latest_joint_action(self) -> Mapping[str, str]:
@@ -101,12 +102,21 @@ class PubCoordinationPayoff:
         score += same_choice_by_relation / max_social_score
 
       scores[player] = score
+    self._latest_scores = scores
     return scores
 
   def scores_to_observation(
-      self, scores: Mapping[str, float]
+      self, unused_scores: Mapping[str, float]
   ) -> Mapping[str, str]:
-    """Maps scores back to descriptive observations for each player."""
+    """Describes how the latest game went for each player.
+
+    Args:
+      unused_scores: Scores passed by PayoffMatrix. They add up all the games so
+        far, so the scores of the latest game are used instead.
+
+    Returns:
+      Mapping from player name to their observation string.
+    """
     joint_action = self._latest_joint_action
 
     players_by_choice = collections.defaultdict(list)
@@ -120,7 +130,7 @@ class PubCoordinationPayoff:
     results = {}
     for player in self._player_names:
       choice = joint_action.get(player)
-      score = scores.get(player, 0.0)
+      score = self._latest_scores.get(player, 0.0)
       was_pub_closed = self._option_multipliers.get(choice) == 0.0  # pyrefly: ignore[bad-argument-type]
 
       # Sentiment

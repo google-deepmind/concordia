@@ -124,6 +124,30 @@ class PubCoordinationLogicTest(parameterized.TestCase):
     for player, expected in expected_scores.items():
       self.assertAlmostEqual(actual_scores[player], expected)
 
+  def test_observations_describe_the_latest_game(self):
+    """Tests that an earlier good game doesn't change what players are told."""
+    players = ["Alice", "Bob"]
+    payoff = pub_coordination.PubCoordinationPayoff(
+        player_names=players,
+        person_preferences={"Alice": "Pub A", "Bob": "Pub A"},
+        player_multipliers={},
+        option_multipliers={"Pub A": 1.0, "Pub B": 1.0},
+        relational_matrix={a: {b: 1.0 for b in players} for a in players},
+    )
+    games = [
+        ({"Alice": "Pub A", "Bob": "Pub A"}, "great time", "great time"),
+        ({"Alice": "Pub B", "Bob": "Pub A"}, "worst time", "bad time"),
+    ]
+    totals = {player: 0.0 for player in players}
+    for joint_action, alice, bob in games:
+      scores = payoff.action_to_scores(joint_action)
+      for player in players:
+        totals[player] += scores[player]
+      # PayoffMatrix passes the totals over all the games so far.
+      observations = payoff.scores_to_observation(totals)
+      self.assertIn(alice, observations["Alice"])
+      self.assertIn(bob, observations["Bob"])
+
 
 if __name__ == "__main__":
   absltest.main()
