@@ -101,7 +101,7 @@ Day Loop
 
 ## Output
 
-Results are written to `/tmp/`:
+Results are written to `/tmp/` (change it with `--output_dir`):
 
 - `signaling_marketplace_day_N.html` — HTML log of marketplace activity
 - `signaling_marketplace_day_N.json` — JSON log of marketplace activity
