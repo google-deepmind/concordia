@@ -41,10 +41,9 @@ def truncate(
     delimiters: delimiters that must not be present in the truncated string.
 
   Returns:
-    The longest prefix of string that does not exceed max_length and does not
-    contain any delimiter.
+    The prefix before the earliest delimiter in string[:max_length], or the
+    entire slice if no delimiter occurs.
   """
   truncated = string[:max_length]
-  for delimiter in delimiters:
-    truncated = truncated.split(delimiter, 1)[0]
-  return truncated
+  prefixes = (truncated.split(delimiter, 1)[0] for delimiter in delimiters)
+  return min(prefixes, key=len, default=truncated)
