@@ -14,7 +14,7 @@
 
 """A component to represent any world state variables the GM deems important."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import cast
 
 from concordia.components.agent import action_spec_ignored
@@ -30,6 +30,35 @@ def _check_str_mapping(value: object, field: str) -> None:
       isinstance(k, str) and isinstance(v, str) for k, v in value.items()
   ):
     raise ValueError(f'{field}: expected an object mapping strings to strings')
+
+
+def _parse_name_value_pairs(
+    text: str, known_names: Collection[str] = ()
+) -> list[tuple[str, str]]:
+  """Parse a list like 'name1|value1,name2|value2', keeping commas in values.
+
+  Args:
+    text: The model's response.
+    known_names: Names that are never part of a value. One of these on its own
+      is an entry without a value, which is skipped.
+
+  Returns:
+    The (name, value) pairs in order. Malformed entries are skipped.
+  """
+  pairs = []
+  can_continue = False
+  for fragment in text.split(','):
+    parts = fragment.split('|')
+    if len(parts) == 2:
+      pairs.append((parts[0], parts[1]))
+      can_continue = True
+    elif len(parts) > 2 or fragment.strip() in known_names:
+      can_continue = False
+    elif can_continue and fragment.strip():
+      # No separator, so the comma before this fragment was inside the value.
+      name, value = pairs[-1]
+      pairs[-1] = (name, f'{value},{fragment}')
+  return [(name.strip(), value.strip()) for name, value in pairs]
 
 
 class WorldState(
@@ -137,12 +166,7 @@ class WorldState(
           ),
           max_tokens=512,
       )
-      important_variables = important_variables_str.split(',')
-      for variable in important_variables:
-        split_variable = variable.split('|')
-        if len(split_variable) == 2:
-          name, value = variable.split('|')
-          self._state[name.strip()] = value.strip()
+      self._state.update(_parse_name_value_pairs(important_variables_str))
 
     return ''
 
@@ -238,12 +262,7 @@ class Locations(
         max_tokens=1000,
         terminators=(),
     )
-    locations_and_properties = locations_str.split(',')
-    for location_and_property_str in locations_and_properties:
-      location_and_property = location_and_property_str.strip().split('|')
-      if len(location_and_property) == 2:
-        location, properties = location_and_property
-        self._locations[location.strip()] = properties.strip()
+    self._locations.update(_parse_name_value_pairs(locations_str))
 
   def get_named_component_pre_act_value(self, component_name: str) -> str:
     """Returns the pre-act value of a named component of the parent entity."""
@@ -373,23 +392,19 @@ class Locations(
           question=question,
           max_tokens=512,
       )
-      names_to_locations = entity_locations_str.split(',')
-      for name_to_location_str in names_to_locations:
-        name_and_location = name_to_location_str.strip().split('|')
-        if len(name_and_location) == 2:
-          name, location = name_and_location
-          name = name.strip()
-          location = location.strip()
-          if name in self._entity_names:
-            if self._valid_locations:
-              if location.upper() == 'SAME':
-                pass
-              else:
-                normalized = self._normalize_location(location)
-                if normalized:
-                  self._entity_locations[name] = normalized
+      for name, location in _parse_name_value_pairs(
+          entity_locations_str, known_names=self._entity_names
+      ):
+        if name in self._entity_names:
+          if self._valid_locations:
+            if location.upper() == 'SAME':
+              pass
             else:
-              self._entity_locations[name] = location
+              normalized = self._normalize_location(location)
+              if normalized:
+                self._entity_locations[name] = normalized
+          else:
+            self._entity_locations[name] = location
 
     return ''
 

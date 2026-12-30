@@ -169,6 +169,80 @@ class LocationsStateTest(absltest.TestCase):
     self.assertEqual(restored._locations, locations._locations)
 
 
+class CommasInValuesTest(absltest.TestCase):
+  """Values the model writes with commas must not be cut short."""
+
+  def _resolve(self, component):
+    component.pre_act(
+        entity_lib.ActionSpec(
+            call_to_action='resolve', output_type=entity_lib.OutputType.RESOLVE
+        )
+    )
+    component.post_act('something happened')
+
+  def test_world_state_keeps_commas(self):
+    component = world_state.WorldState(
+        model=mock_model.MockModel(
+            'weather|cold, windy and dark, money|1,200 coins,mood|calm'
+        )
+    )
+    self._resolve(component)
+    self.assertEqual(
+        component.get_dynamic_state()['state'],
+        {
+            'weather': 'cold, windy and dark',
+            'money': '1,200 coins',
+            'mood': 'calm',
+        },
+    )
+
+  def test_malformed_entries_are_skipped(self):
+    component = world_state.WorldState(
+        model=mock_model.MockModel('Sure,a|1,,b|2|3,oops,c|4,')
+    )
+    self._resolve(component)
+    self.assertEqual(
+        component.get_dynamic_state()['state'], {'a': '1', 'c': '4'}
+    )
+
+  def test_location_properties_keep_commas(self):
+    locations = world_state.Locations(
+        model=mock_model.MockModel('Cafe|small, warm,Park|green'),
+        entity_names=['Alice'],
+        prompt='p',
+    )
+    self.assertEqual(
+        locations.get_state()['locations'],
+        {'Cafe': 'small, warm', 'Park': 'green'},
+    )
+
+  def test_entity_moves_to_valid_location_with_a_comma(self):
+    locations = world_state.Locations(
+        model=mock_model.MockModel('Alice|Lahore, Pakistan,Bob|SAME'),
+        entity_names=['Alice', 'Bob'],
+        prompt='p',
+        initial_locations={'Alice': 'Oslo, Norway', 'Bob': 'Oslo, Norway'},
+        valid_locations=['Lahore, Pakistan', 'Oslo, Norway'],
+    )
+    self._resolve(locations)
+    self.assertEqual(
+        locations.get_dynamic_state()['entity_locations'],
+        {'Alice': 'Lahore, Pakistan', 'Bob': 'Oslo, Norway'},
+    )
+
+  def test_name_without_location_is_not_part_of_previous_location(self):
+    locations = world_state.Locations(
+        model=mock_model.MockModel('Alice|the kitchen,Bob'),
+        entity_names=['Alice', 'Bob'],
+        prompt='p',
+    )
+    self._resolve(locations)
+    self.assertEqual(
+        locations.get_dynamic_state()['entity_locations'],
+        {'Alice': 'the kitchen', 'Bob': ''},
+    )
+
+
 class DynamicStateTest(absltest.TestCase):
   """Editable runtime fields advertised to the editor and session commands."""
 
