@@ -25,6 +25,7 @@ from typing import Any
 from absl import logging
 from concordia.document import interactive_document
 from concordia.language_model import language_model
+from concordia.typing import prefab as prefab_lib
 from concordia.utils import concurrency
 import numpy as np
 import pandas as pd
@@ -174,17 +175,20 @@ def apply_recursively(
 
 
 def get_package_classes(module: types.ModuleType):
-  """Load all classes defined in any file within a package."""
-  package_name = module.__package__
+  """Instantiate concrete prefabs from the non-test modules of a package."""
+  package_name = module.__package__ or module.__name__
   prefabs = {}
-  submodule_names = [
-      value for value in dir(module) if not value.startswith('__')]
-  for submodule_name in submodule_names:
+  for submodule_name in dir(module):
+    # Test collection can attach modules containing non-prefab helper classes.
+    if submodule_name.startswith('__') or submodule_name.endswith('_test'):
+      continue
     submodule = getattr(module, submodule_name)
-    all_var_names = dir(submodule)
-    for var_name in all_var_names:
-      var = getattr(submodule, var_name)
-      if inspect.isclass(var) and var.__module__.startswith(package_name):  # pyrefly: ignore[bad-argument-type]
+    for var_name, var in inspect.getmembers(submodule, inspect.isclass):
+      if (
+          var.__module__.startswith(package_name)
+          and issubclass(var, prefab_lib.Prefab)
+          and not inspect.isabstract(var)
+      ):
         key = f'{submodule_name}__{var_name}'
         prefabs[key] = var()
   return prefabs

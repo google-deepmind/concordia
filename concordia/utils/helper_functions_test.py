@@ -34,6 +34,30 @@ Entity(
 """.strip()
 
 
+class GetPackageClassesTest(absltest.TestCase):
+
+  def test_discovery_skips_helper_classes_and_test_modules(self):
+    class Example(basic.Entity):
+      pass
+
+    class Helper:
+
+      def __init__(self, model):
+        self.model = model
+
+    package = types.ModuleType(__name__)
+    package.__package__ = __package__
+    package.__dict__.update(
+        example=types.SimpleNamespace(Entity=Example, Helper=Helper),
+        example_test=types.SimpleNamespace(Entity=Example),
+    )
+
+    prefabs = helper_functions.get_package_classes(package)
+
+    self.assertEqual(set(prefabs), {'example__Entity'})
+    self.assertIsInstance(prefabs['example__Entity'], Example)
+
+
 class TestPrettyPrintFunction(unittest.TestCase):
 
   def test_empty_dictionary(self):
