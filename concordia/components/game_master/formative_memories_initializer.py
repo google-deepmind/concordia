@@ -311,7 +311,13 @@ class FormativeMemoriesInitializer(
         max_tokens=6000,
         terminators=[],
     )
-    episodes = list(aggregated_result.split(self._delimiter_symbol))
+    # The model may also put the delimiter before the first or after the last
+    # episode, which leaves blank pieces.
+    episodes = [
+        episode.strip()
+        for episode in aggregated_result.split(self._delimiter_symbol)
+        if episode.strip()
+    ]
     self._logging_channel({
         'Key': self._pre_act_label,
         'Episodes': episodes,

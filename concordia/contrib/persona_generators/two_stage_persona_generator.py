@@ -158,7 +158,13 @@ class TwoStagePersonaGenerator:
         top_p=0.95,
         top_k=64,
     )
-    episodes = list(aggregated_result.split(delimiter_symbol))
+    # The model may also put the delimiter before the first or after the last
+    # episode, which leaves blank pieces.
+    episodes = [
+        episode.strip()
+        for episode in aggregated_result.split(delimiter_symbol)
+        if episode.strip()
+    ]
     return episodes
 
   def generate_diverse_persona_characteristics(
