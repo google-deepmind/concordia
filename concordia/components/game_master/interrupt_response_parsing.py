@@ -45,21 +45,17 @@ def extract_json_block(text: str) -> tuple[str, dict[str, Any]]:
   end = text.rfind('}')
   if end == -1:
     return text.strip(), {}
-  # Walk backward from `end`, counting braces to find matching '{'.
-  depth = 0
-  for i in range(end, -1, -1):
-    if text[i] == '}':
-      depth += 1
-    elif text[i] == '{':
-      depth -= 1
-      if depth == 0:
-        try:
-          data = json.loads(text[i : end + 1])
-          if isinstance(data, dict):
-            return text[:i].strip(), data
-        except json.JSONDecodeError:
-          pass
-        return text.strip(), {}
+  # Try candidate '{' positions from right to left so braces inside JSON string
+  # values do not confuse brace matching.
+  i = text.rfind('{', 0, end)
+  while i != -1:
+    try:
+      data = json.loads(text[i : end + 1])
+      if isinstance(data, dict):
+        return text[:i].strip(), data
+    except json.JSONDecodeError:
+      pass
+    i = text.rfind('{', 0, i)
   return text.strip(), {}
 
 
