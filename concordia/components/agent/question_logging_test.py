@@ -137,6 +137,42 @@ class QuestionLoggingTest(unittest.TestCase):
     self.assertEqual(agent.get_last_log()['reflection']['State'], 'remembered')
     self.assertEqual(len(agent.get_all_logs()['reflection']), 1)
 
+  def test_wrapped_question_delegates_get_entity(self):
+    reflection = _question(wrapped=True)
+    with self.assertRaises(RuntimeError):
+      reflection.get_entity()
+    agent = entity_agent.EntityAgent(
+        'Alice', _ContextAct(), _contexts(reflection)
+    )
+    self.assertIs(reflection.get_entity(), agent)
+
+  def test_wrapped_question_delegates_get_and_set_state(self):
+    source = questions.QuestionOfRecentMemoriesWithoutPreAct(
+        model=no_language_model.NoLanguageModel(),
+        pre_act_label='Reflection',
+        question='What changed for {agent_name}?',
+        answer_prefix='updated answer',
+        add_to_memory=False,
+        num_memories_to_retrieve=2,
+    )
+    source_agent = entity_agent.EntityAgent(
+        'Alice', _ContextAct(), _contexts(source)
+    )
+    saved_state = source_agent.get_state()
+    self.assertEqual(source.get_state()['answer_prefix'], 'updated answer')
+    self.assertEqual(source.get_state()['num_memories_to_retrieve'], 2)
+
+    restored = _question(wrapped=True)
+    restored_agent = entity_agent.EntityAgent(
+        'Alice', _ContextAct(), _contexts(restored)
+    )
+    restored_agent.set_state(saved_state)
+    self.assertEqual(restored.get_state()['answer_prefix'], 'updated answer')
+    self.assertEqual(restored.get_state()['num_memories_to_retrieve'], 2)
+    self.assertEqual(
+        restored_agent.act(), 'Display:\nReflection:\nupdated answer\n'
+    )
+
 
 if __name__ == '__main__':
   unittest.main()

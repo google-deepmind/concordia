@@ -217,7 +217,10 @@ class QuestionOfRecentMemoriesWithoutPreAct(
 
   def set_entity(self, entity: entity_component.EntityWithComponents) -> None:
     self._component.set_entity(entity)
-
+      
+  def get_entity(self) -> entity_component.EntityWithComponents:
+    return self._component.get_entity()
+      
   def set_logging_channel(
       self, logging_channel: logging_lib.LoggingChannel
   ) -> None:
@@ -242,6 +245,12 @@ class QuestionOfRecentMemoriesWithoutPreAct(
 
   def update(self) -> None:
     self._component.update()
+
+  def get_state(self) -> entity_component.ComponentState:
+    return self._component.get_state()
+
+  def set_state(self, state: entity_component.ComponentState) -> None:
+    self._component.set_state(state)
 
 
 class SelfPerception(QuestionOfRecentMemories):
