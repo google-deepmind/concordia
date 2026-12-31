@@ -222,7 +222,8 @@ class Locations(
     else:
       self._entity_locations = {name: '' for name in entity_names}
     self._latest_action_spec = None
-    self._valid_locations = set(valid_locations) if valid_locations else set()
+    # A list, not a set, so that matching does not depend on hash order.
+    self._valid_locations = list(dict.fromkeys(valid_locations or ()))
 
     chain_of_thought = interactive_document.InteractiveDocument(self._model)
     chain_of_thought.statement(self._prompt)
@@ -314,9 +315,11 @@ class Locations(
     for valid in self._valid_locations:
       if valid.lower() == location_lower:
         return valid
-    for valid in self._valid_locations:
-      if valid.lower() in location_lower:
-        return valid
+    # Prefer the most specific match: 'the fish market' is 'Fish Market', not
+    # 'Market'. Ties keep the declared order.
+    matches = [v for v in self._valid_locations if v.lower() in location_lower]
+    if matches:
+      return max(matches, key=len)
     return ''
 
   def post_act(

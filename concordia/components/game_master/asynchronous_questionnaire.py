@@ -26,6 +26,7 @@ from concordia.contrib.data.questionnaires import base_questionnaire
 from concordia.environment import engine as engine_lib
 from concordia.typing import entity as entity_lib
 from concordia.typing import entity_component
+from concordia.utils import name_matching
 import numpy as np
 import pandas as pd
 
@@ -178,11 +179,9 @@ class AsynchronousQuestionnaire(entity_component.ContextComponent):
 
     if action_spec.output_type == entity_lib.OutputType.NEXT_ACTION_SPEC:
       # Use the name from the prompt if possible.
-      player_name = ''
-      for p in self._player_names:
-        if re.search(rf'\b{re.escape(p)}\b', action_spec.call_to_action):
-          player_name = p
-          break
+      player_name = name_matching.find_mentioned_name(
+          action_spec.call_to_action, self._player_names
+      )
 
       if not player_name:
         return ''
@@ -193,11 +192,9 @@ class AsynchronousQuestionnaire(entity_component.ContextComponent):
 
     if action_spec.output_type == entity_lib.OutputType.MAKE_OBSERVATION:
       # Use the name from the formatted call to action.
-      player_name = ''
-      for p in self._player_names:
-        if re.search(rf'\b{re.escape(p)}\b', action_spec.call_to_action):
-          player_name = p
-          break
+      player_name = name_matching.find_mentioned_name(
+          action_spec.call_to_action, self._player_names
+      )
       if not player_name:
         return ''
 
