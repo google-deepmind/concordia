@@ -31,6 +31,7 @@ from concordia.contrib.components.game_master import marketplace
 from concordia.contrib.prefabs.game_master import dial_dyad_initializer
 from examples.signaling.agents import convo_agent
 from examples.signaling.configs import goods
+from concordia.prefabs.game_master import dialogic
 from concordia.prefabs.simulation import generic as simulation
 from concordia.typing import entity as entity_lib
 from concordia.typing import prefab as prefab_lib
@@ -40,6 +41,7 @@ MarketplaceAgent = marketplace.MarketplaceAgent
 
 prefabs = {
     'convo__Entity': convo_agent.ConversationalAgent(),
+    'dialogic__GameMaster': dialogic.GameMaster(),
     'dial_dyad_initializer__GameMaster': dial_dyad_initializer.GameMaster(),
     'day_in_the_life_dyad_initializer__GameMaster': (
         dial_dyad_initializer.GameMaster()
