@@ -16,6 +16,7 @@
 
 import functools
 from typing import Any, override
+from unittest import mock
 
 from absl.testing import absltest
 from concordia.agents import entity_agent_with_logging
@@ -73,6 +74,60 @@ class SimultaneousTest(absltest.TestCase):
         entities=entities,
         max_steps=2,
     )
+
+  def test_resolution_preserves_selected_order_when_actions_finish_out_of_order(
+      self,
+  ):
+    env = simultaneous.Simultaneous()
+    selected_names = ('entity_1', 'entity_2', 'entity_0')
+    resolved_actions = []
+
+    class RecordingGameMaster(MockEntity):
+
+      @override
+      def act(
+          self,
+          action_spec: entity_lib.ActionSpec = entity_lib.DEFAULT_ACTION_SPEC,
+      ) -> str:
+        if action_spec.output_type == entity_lib.OutputType.TERMINATE:
+          return entity_lib.BINARY_OPTIONS['negative']
+        if action_spec.output_type == entity_lib.OutputType.NEXT_ACTING:
+          return ', '.join(selected_names)
+        if action_spec.output_type == entity_lib.OutputType.NEXT_ACTION_SPEC:
+          return '{"call_to_action": "Act?", "output_type": "free"}'
+        return super().act(action_spec)
+
+      @override
+      def observe(self, observation: str) -> None:
+        if observation.startswith(simultaneous.PUTATIVE_EVENT_TAG):
+          resolved_actions.append(observation)
+
+    def complete_in_reverse_order(tasks):
+      actions = {
+          name: tasks[name]() for name in reversed(tasks) if name != 'entity_2'
+      }
+      return actions, {'entity_2': ValueError('Action failed')}
+
+    steps = []
+    with mock.patch.object(
+        simultaneous.concurrency,
+        'run_tasks_in_background',
+        side_effect=complete_in_reverse_order,
+    ):
+      env.run_loop(
+          game_masters=[RecordingGameMaster(name='game_master')],
+          entities=[MockEntity(name=f'entity_{i}') for i in range(3)],
+          max_steps=1,
+          step_callback=steps.append,
+      )
+
+    expected = 'entity_1: entity_0\nentity_0: entity_0'
+    self.assertEqual(
+        resolved_actions, [f'{simultaneous.PUTATIVE_EVENT_TAG} {expected}']
+    )
+    self.assertEqual(steps[0].action, expected)
+    self.assertEqual(steps[0].acting_entity, 'entity_1,entity_0')
+    self.assertEqual(tuple(steps[0].entity_actions), ('entity_1', 'entity_0'))
 
   def test_entity_leaving_during_resolve_does_not_crash_and_preserves_logs(
       self,

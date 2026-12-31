@@ -394,6 +394,8 @@ class Simultaneous(engine_lib.Engine):
       acting_entities_by_name = {
           entity.name: entity for entity in entities_to_process
       }
+      # Preserve the game master's selected order regardless of response time.
+      actions = {name: actions[name] for name in tasks if name in actions}
       resolve_input = '\n'.join(actions.values())
       self.resolve(game_master, resolve_input, verbose=verbose)
       if log is not None and hasattr(game_master, 'get_last_log'):
