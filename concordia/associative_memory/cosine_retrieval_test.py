@@ -83,6 +83,44 @@ class CosineRetrievalTest(parameterized.TestCase):
     self.assertEqual(restored.get_state(), before)
     self.assertEqual(restored.retrieve_recent(2), ['exact', 'large'])
 
+  @parameterized.parameters(np.float32, np.float64)
+  def test_retrieval_across_batches_preserves_read_only_vectors(self, dtype):
+    rng = np.random.default_rng(13)
+    # More than two batches, including zero rows and a partial final batch.
+    values = rng.normal(size=(601, 256)).astype(dtype)
+    values[::31] = 0
+    query = rng.normal(size=256).astype(dtype)
+    values[-1] = query
+    values.flags.writeable = False
+    bank = basic_associative_memory.AssociativeMemoryBank(
+        lambda text: query if text == 'query' else values[int(text)]
+    )
+    bank.extend(str(i) for i in range(len(values)))
+    normalized = query / np.linalg.norm(query)
+    scores = [
+        np.dot(normalized, row / np.linalg.norm(row)) if row.any() else 0.
+        for row in values
+    ]
+    expected = [str(i) for i in np.argsort(-np.asarray(scores))[:10]]
+    with np.errstate(all='raise'):
+      self.assertEqual(bank.retrieve_associative('query', k=10), expected)
+      self.assertEqual(bank.retrieve_associative('query', k=1), ['600'])
+    np.testing.assert_array_equal(
+        bank.get_data_frame()['embedding'].iloc[-1], query
+    )
+
+  def test_mixed_embedding_precision_preserves_near_ties(self):
+    # Unconditionally stacking these rows promotes the float32 vector and
+    # changes the result of normalizing it.
+    query = np.array([1.0, 1.0])
+    vectors = [np.array([1., 1.], dtype=np.float32), query]
+    vectors.extend(np.array([-1., 0.]) for _ in range(40))
+    bank = basic_associative_memory.AssociativeMemoryBank(
+        lambda text: query if text == 'query' else vectors[int(text)]
+    )
+    bank.extend(str(i) for i in range(len(vectors)))
+    self.assertEqual(bank.retrieve_associative('query', k=2), ['1', '0'])
+
   def test_zero_vectors_have_zero_similarity_without_warnings(self):
     bank = make_bank({
         'query': [1.0, 0.0],

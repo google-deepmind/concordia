@@ -26,6 +26,50 @@ import pandas as pd
 
 StringIO = io.StringIO
 
+# Target size of one temporary matrix, independent of the bank's length.
+_COSINE_BATCH_BYTES = 256 * 1024
+
+
+def _cosine_scores(query: np.ndarray, embeddings: pd.Series) -> pd.Series:
+  """Scores stored vectors against an already normalized query."""
+  # Keep the per-vector conversions for mixed dtypes, restored lists, and
+  # NumPy 1.x. Stacking mixed precision rows changes their normalization.
+  def score_one(vector):
+    vector = np.asarray(vector)
+    norm = np.linalg.norm(vector)
+    return np.dot(query, vector / norm) if norm > 0 else 0.0
+
+  if (
+      not hasattr(np, 'vecdot')
+      or query.ndim != 1
+      or query.dtype not in (np.float32, np.float64)
+      or len(embeddings) < 32
+  ):
+    return embeddings.apply(score_one)
+
+  # Work on a temporary copy of one chunk, never the stored embeddings.
+  # vecdot reduces each row independently, including for the squared norms.
+  vectors = embeddings.to_numpy()
+  scores = np.empty(len(vectors), dtype=query.dtype)
+  batch_size = max(1, _COSINE_BATCH_BYTES // max(query.nbytes, 1))
+  for start in range(0, len(vectors), batch_size):
+    batch = vectors[start : start + batch_size]
+    if not all(
+        isinstance(row, np.ndarray)
+        and row.dtype == query.dtype
+        and row.shape == query.shape
+        for row in batch
+    ):
+      return embeddings.apply(score_one)
+    matrix = np.array(batch.tolist())
+    norms = np.sqrt(np.vecdot(matrix, matrix))
+    valid = norms > 0
+    np.divide(matrix, norms[:, None], out=matrix, where=valid[:, None])
+    block_scores = np.vecdot(query, matrix)
+    block_scores[~valid] = 0.0
+    scores[start : start + len(batch)] = block_scores
+  return pd.Series(scores, index=embeddings.index)
+
 
 class AssociativeMemoryBank:
   """Class that implements associative memory."""
@@ -150,16 +194,9 @@ class AssociativeMemoryBank:
     x_norm = np.linalg.norm(x)
     x = x / x_norm if x_norm > 0 else np.zeros_like(x)
 
-    def cosine_similarity(y):
-      y = np.asarray(y)
-      y_norm = np.linalg.norm(y)
-      return np.dot(x, y / y_norm) if y_norm > 0 else 0.0
-
     with self._memory_bank_lock:
       self._flush_pending()
-      cosine_similarities = self._memory_bank['embedding'].apply(
-          cosine_similarity
-      )
+      cosine_similarities = _cosine_scores(x, self._memory_bank['embedding'])
 
       # Sort the cosine similarities in descending order.
       cosine_similarities = cosine_similarities.sort_values(ascending=False)
