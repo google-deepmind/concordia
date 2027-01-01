@@ -24,6 +24,7 @@ from typing import Any
 
 from absl import logging
 from concordia.associative_memory import basic_associative_memory as associative_memory
+from concordia.components.game_master import make_observation
 from concordia.environment import engine as engine_lib
 from concordia.environment import step_controller as step_controller_lib
 from concordia.environment.engines import sequential
@@ -94,6 +95,10 @@ class Simulation(simulation_lib.Simulation):
         sentence_embedder=embedder,
         allow_duplicates=True,
     )
+    # They also share undelivered observations. Otherwise, events and scene
+    # premises queued by one game master would not reach the players when
+    # another one takes over.
+    self._observation_queue = make_observation.ObservationQueue()
     all_data = self._config.instances
     gm_configs = [
         entity_cfg
@@ -163,7 +168,9 @@ class Simulation(simulation_lib.Simulation):
     game_master_prefab = copy.deepcopy(
         self._config.prefabs[instance_config.prefab]
     )
-    game_master_prefab.params = instance_config.params
+    game_master_prefab.params = dict(instance_config.params)
+    if game_master_prefab.params.get("external_queue") is None:
+      game_master_prefab.params["external_queue"] = self._observation_queue
     game_master_prefab.entities = self.entities
     game_master = game_master_prefab.build(
         model=self._game_master_model, memory_bank=self.game_master_memory_bank

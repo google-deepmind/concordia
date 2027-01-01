@@ -160,6 +160,7 @@ class SequentialBargainGameMaster(prefab_lib.Prefab):
     make_observation = gm_components.make_observation.MakeObservation(
         model=model,
         player_names=player_names,
+        external_queue=self.params.get('external_queue'),  # pyrefly: ignore[bad-argument-type]
         components=[
             observation_component_key,
             display_events_key,
