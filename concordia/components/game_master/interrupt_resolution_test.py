@@ -286,6 +286,41 @@ class MultiEntityResolutionTest(absltest.TestCase):
     self.assertIsNotNone(scheduler.get_timer('Bob'))
 
 
+class PolledEntityWithoutResponseTest(absltest.TestCase):
+  """Tests a polled entity that is missing from the putative event."""
+
+  def _resolve_with_bob_missing(self):
+    scheduler = _make_scheduler(['Alice', 'Bob'])
+    scheduler.set_current_polled_entities(['Alice', 'Bob'])
+    scheduler.poll_entity('Alice')
+    scheduler.poll_entity('Bob')
+
+    component = interrupt_resolution.InterruptResolution(
+        player_names=['Alice', 'Bob'],
+    )
+    # Bob's act() failed, so the engine left him out of the putative event.
+    putative = (
+        f'{PUTATIVE_EVENT_TAG} Alice: I say hello.\n'
+        '{"mask": ["chat."], "timer": {"time": "30m", "reason": "chat"}}'
+    )
+    _wire(component, scheduler, memory_contents=[putative])
+    component.pre_act(_RESOLVE_SPEC)
+    return scheduler, component
+
+  def test_missing_entity_still_gets_a_timer(self):
+    scheduler, _ = self._resolve_with_bob_missing()
+    timer = scheduler.get_timer('Bob')
+    self.assertIsNotNone(timer)
+    assert timer is not None
+    self.assertEqual(timer.entity_name, 'Bob')
+    self.assertEqual(scheduler.get_mask('Bob'), interrupt_scheduling.MATCH_ALL)
+
+  def test_missing_entity_does_not_become_active(self):
+    _, component = self._resolve_with_bob_missing()
+    self.assertEqual(component.get_active_entity_name(), 'Alice')
+    self.assertEqual(component.get_putative_action(), 'I say hello.')
+
+
 class ActiveEntityTrackingTest(absltest.TestCase):
   """Tests get_active_entity_name and get_putative_action."""
 
