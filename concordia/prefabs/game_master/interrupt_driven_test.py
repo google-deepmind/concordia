@@ -268,7 +268,7 @@ class MaxTicksTerminationTest(absltest.TestCase):
   """Tests that max_ticks causes termination."""
 
   def test_terminates_after_max_ticks(self):
-    model = no_language_model.NoLanguageModel()
+    model = _CountingModel()
     players = _make_players(model, ['A'])
     config = interrupt_driven.GameMaster(
         entities=players,
@@ -295,7 +295,25 @@ class MaxTicksTerminationTest(absltest.TestCase):
         entities=players,
         max_steps=100,
     )
-    # If we reach here without hanging, the test passes.
+    scheduler = gm.get_component(
+        interrupt_scheduling.DEFAULT_SCHEDULER_COMPONENT_KEY,
+        type_=interrupt_scheduling.EntityScheduler,
+    )
+    self.assertEqual(scheduler.get_tick_count(), 3)
+    self.assertEqual(model.calls, 3)
+
+
+class _CountingModel(no_language_model.NoLanguageModel):
+  """Counts sample_text calls; each one is a player acting."""
+
+  def __init__(self):
+    super().__init__()
+    self.calls = 0
+
+  @override
+  def sample_text(self, prompt: str, **kwargs) -> str:
+    self.calls += 1
+    return super().sample_text(prompt, **kwargs)
 
 
 # ──────────────────────────────────────────────────────────────────────────────

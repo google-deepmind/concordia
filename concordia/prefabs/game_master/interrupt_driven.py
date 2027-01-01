@@ -44,6 +44,7 @@ from concordia.components.game_master import interrupt_make_observation as inter
 from concordia.components.game_master import interrupt_next_acting as interrupt_next_acting_component
 from concordia.components.game_master import interrupt_resolution as interrupt_resolution_component
 from concordia.components.game_master import interrupt_scheduling
+from concordia.components.game_master import interrupt_terminate as interrupt_terminate_component
 from concordia.components.game_master import interrupt_time_model
 from concordia.components.game_master import next_acting as next_acting_components
 from concordia.components.game_master import switch_act as switch_act_component
@@ -278,7 +279,9 @@ class GameMaster(prefab_lib.Prefab):
     )
 
     terminate_key = terminate_components.DEFAULT_TERMINATE_COMPONENT_KEY
-    terminate = terminate_components.NeverTerminate()
+    terminate = interrupt_terminate_component.InterruptTerminate(
+        scheduler_component_key=scheduler_key,
+    )
 
     # ── Assemble ──────────────────────────────────────────────────────────
 
