@@ -63,6 +63,18 @@ add a row to the relevant table below as part of your pull request.
 :                                                                   : fishery) with    :                                                :
 :                                                                   : and without      :                                                :
 :                                                                   : elected leaders. :                                                :
+| [microculture](microculture/)                                     | Four people      | `python -m examples.microculture.run`          |
+:                                                                   : judge how far a  :                                                :
+:                                                                   : light moves in   :                                                :
+:                                                                   : the dark.        :                                                :
+:                                                                   : Planted members  :                                                :
+:                                                                   : start an         :                                                :
+:                                                                   : arbitrary norm.  :                                                :
+:                                                                   : Then everybody   :                                                :
+:                                                                   : is replaced one  :                                                :
+:                                                                   : by one. Does the :                                                :
+:                                                                   : norm outlive     :                                                :
+:                                                                   : them?            :                                                :
 | [social_media](social_media/)                                     | Agents posting   | `python -m examples.social_media.run`          |
 :                                                                   : and replying on  :                                                :
 :                                                                   : a Reddit-like    :                                                :
