@@ -26,6 +26,7 @@ from concordia.contrib.data.questionnaires import base_questionnaire
 from concordia.environment import engine as engine_lib
 from concordia.typing import entity as entity_lib
 from concordia.typing import entity_component
+from concordia.utils import helper_functions
 import numpy as np
 import pandas as pd
 
@@ -269,7 +270,9 @@ class AsynchronousQuestionnaire(entity_component.ContextComponent):
               choice_similarities = []
               for choice in question.choices:  # pyrefly: ignore[not-iterable]
                 choice_embedding = self._embedder(choice)
-                similarity = np.dot(answer_embedding, choice_embedding)
+                similarity = helper_functions.cosine_similarity(
+                    answer_embedding, choice_embedding
+                )
                 choice_similarities.append({
                     'choice': choice,
                     'similarity': similarity,

@@ -20,6 +20,7 @@ import unittest
 from absl.testing import absltest
 from concordia.prefabs.entity import basic
 from concordia.utils import helper_functions
+import numpy as np
 
 EXPECTED_OUTPUT_STANDARD_CASE = """
 ---
@@ -56,6 +57,31 @@ class TestPrettyPrintFunction(unittest.TestCase):
         helper_functions.print_pretty_prefabs(test_dict),
         EXPECTED_OUTPUT_STANDARD_CASE,
     )
+
+
+class CosineSimilarityTest(absltest.TestCase):
+
+  def test_ignores_vector_length(self):
+    x = np.array([3.0, 4.0])
+    self.assertAlmostEqual(helper_functions.cosine_similarity(x, 10 * x), 1.0)
+    self.assertAlmostEqual(helper_functions.cosine_similarity(x, -x), -1.0)
+    self.assertAlmostEqual(
+        helper_functions.cosine_similarity(x, np.array([5.0, 0.0])), 0.6
+    )
+
+  def test_zero_vector_has_similarity_zero(self):
+    zero = np.zeros(2)
+    x = np.array([3.0, 4.0])
+    self.assertEqual(helper_functions.cosine_similarity(zero, x), 0.0)
+    self.assertEqual(helper_functions.cosine_similarity(x, zero), 0.0)
+
+  def test_small_integer_vectors_do_not_overflow(self):
+    x = np.array([100, 100], dtype=np.int8)
+    self.assertAlmostEqual(helper_functions.cosine_similarity(x, x), 1.0)
+
+  def test_nan_is_not_hidden(self):
+    x = np.array([np.nan, 1.0])
+    self.assertTrue(np.isnan(helper_functions.cosine_similarity(x, x)))
 
 
 class FindNestedDataTest(absltest.TestCase):

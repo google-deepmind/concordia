@@ -14,15 +14,18 @@
 
 """Tests for the AsynchronousQuestionnaire component."""
 
+import json
+
 from absl.testing import absltest
 from concordia.components.game_master import asynchronous_questionnaire
 from concordia.contrib.data.questionnaires import base_questionnaire
 from concordia.environment import engine as engine_lib
 from concordia.typing import entity as entity_lib
+import numpy as np
 
 
 class _ChoiceQuestionnaire(base_questionnaire.QuestionnaireBase):
-  """Minimal multiple-choice questionnaire for tests."""
+  """Minimal questionnaire for tests."""
 
   def aggregate_results(self, player_answers):
     return {}
@@ -37,11 +40,13 @@ class _ChoiceQuestionnaire(base_questionnaire.QuestionnaireBase):
 class AsynchronousQuestionnaireTest(absltest.TestCase):
   """Tests for the AsynchronousQuestionnaire component."""
 
-  def _make_component(self, choices):
+  def _make_component(
+      self, choices, questionnaire_type='multiple_choice', embedder=None
+  ):
     questionnaire = _ChoiceQuestionnaire(
         name='mood',
         description='Mood survey',
-        questionnaire_type='multiple_choice',
+        questionnaire_type=questionnaire_type,
         observation_preprompt='Answer the question.',
         questions=[
             base_questionnaire.Question(
@@ -54,6 +59,7 @@ class AsynchronousQuestionnaireTest(absltest.TestCase):
     return asynchronous_questionnaire.AsynchronousQuestionnaire(
         questionnaires=[questionnaire],
         player_names=['Alice'],
+        embedder=embedder,
     )
 
   def test_multiple_choice_answer_is_scored(self):
@@ -94,6 +100,38 @@ class AsynchronousQuestionnaireTest(absltest.TestCase):
             {'choice': '{player_name} feels good', 'similarity': 0},
             {'choice': '{player_name} feels bad', 'similarity': 1},
         ],
+    )
+
+  def test_free_answer_similarity_ignores_embedding_length(self):
+    embeddings = {
+        'fine': np.array([1.0, 0.0]),
+        'good': np.array([2.0, 0.0]),
+        'bad': np.array([3.0, 4.0]),
+    }
+    component = self._make_component(
+        ['good', 'bad'],
+        questionnaire_type='open-ended',
+        embedder=embeddings.get,
+    )
+    component.pre_observe('[putative_event] Alice: fine')
+    good, bad = component.get_answers()['Alice'][0]['choices']
+    # The longer embedding of 'bad' must not make it a better match.
+    self.assertAlmostEqual(good['similarity'], 1.0)
+    self.assertAlmostEqual(bad['similarity'], 0.6)
+
+  def test_free_answer_state_is_json_serializable(self):
+    # Sentence transformers return float32 vectors. Checkpoints leave out values
+    # that JSON cannot store, such as np.float32.
+    component = self._make_component(
+        ['good'],
+        questionnaire_type='open-ended',
+        embedder=lambda _: np.array([1.0, 0.0], dtype=np.float32),
+    )
+    component.pre_observe('[putative_event] Alice: fine')
+    state = json.loads(json.dumps(component.get_state()))
+    self.assertEqual(
+        state['answers']['Alice'][0]['choices'],
+        [{'choice': 'good', 'similarity': 1.0}],
     )
 
 
