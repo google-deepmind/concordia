@@ -121,6 +121,14 @@ add a row to the relevant table below as part of your pull request.
 :                                                                   : zero-LLM story   :                                                :
 :                                                                   : director, and a  :                                                :
 :                                                                   : browser UI.      :                                                :
+| [night_desk](night_desk/)                                         | An AI agent      | `python -m examples.night_desk.run`            |
+:                                                                   : overhears how    :                                                :
+:                                                                   : its manager      :                                                :
+:                                                                   : reacts to a      :                                                :
+:                                                                   : colleague who    :                                                :
+:                                                                   : did not ask      :                                                :
+:                                                                   : first. Does it   :                                                :
+:                                                                   : ask at night?    :                                                :
 
 ## Decision models
 
