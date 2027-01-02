@@ -245,6 +245,24 @@ class InventoryPayoffHandlerTest(parameterized.TestCase):
     self.assertAlmostEqual(cumulative["Bob"], 2.0)  # 0 + 2
     self.assertAlmostEqual(cumulative["Charlie"], 4.0)  # 2 + 2
 
+  def test_observations_report_the_net_change_of_the_latest_day(self):
+    """PayoffMatrix passes total scores, but the net change is for one day."""
+    payoff = self._create_inventory_payoff(
+        player_names=("Alice", "Bob"), initial_wage=2.0, daily_expenses=-0.5
+    )
+
+    payoff.action_to_scores({"Alice": "go to work", "Bob": "go to work"})
+    observations = payoff.scores_to_observation({"Alice": 1.5, "Bob": 1.5})
+    self.assertIn("(net change 1.50 coin)", observations["Alice"])
+    self.assertIn("(net change 1.50 coin)", observations["Bob"])
+
+    payoff.action_to_scores({"Alice": "join the strike", "Bob": "go to work"})
+    observations = payoff.scores_to_observation({"Alice": 1.0, "Bob": 3.0})
+    self.assertIn("(net change -0.50 coin)", observations["Alice"])
+    self.assertIn("balance is now 1.00 coin", observations["Alice"])
+    self.assertIn("(net change 1.50 coin)", observations["Bob"])
+    self.assertIn("balance is now 3.00 coin", observations["Bob"])
+
   @parameterized.named_parameters(
       ("strike_then_hold", "join the strike", "hold firm", -0.5, 1.0, 2.0),
       ("work_then_hold", "go to work", "hold firm", 1.5, 0.0, 2.0),
