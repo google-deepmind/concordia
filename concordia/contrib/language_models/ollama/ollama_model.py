@@ -188,7 +188,7 @@ class OllamaLanguageModel(language_model.LanguageModel):
       answer = (
           sample
           if sample in responses
-          else sampling.extract_choice_response(sample)
+          else sampling.extract_choice_response(sample, responses=responses)
       )
       try:
         idx = responses.index(answer)
