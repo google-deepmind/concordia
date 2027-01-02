@@ -263,6 +263,16 @@ class ActionsTest(absltest.TestCase):
     self.assertIsInstance(data, list)
     self.assertLen(data, 2)
 
+  def test_actions_json_flag_after_subcommand(self):
+    before = _capture_output(
+        concordia_log.main, ['--json', 'actions', self._path, 'Alice']
+    )
+    after = _capture_output(
+        concordia_log.main, ['actions', self._path, 'Alice', '--json']
+    )
+    self.assertLen(json.loads(after), 2)
+    self.assertEqual(after, before)
+
   def test_actions_unknown_entity(self):
     stderr = _capture_stderr(
         concordia_log.main, ['actions', self._path, 'NonExistent']
@@ -554,6 +564,13 @@ class ImageStrippingTest(absltest.TestCase):
     output = _capture_output(
         concordia_log.main,
         ['--include-images', 'actions', self._path, 'Alice'],
+    )
+    self.assertIn('iVBORw0KGgo', output)
+
+  def test_actions_include_images_flag_after_subcommand(self):
+    output = _capture_output(
+        concordia_log.main,
+        ['actions', self._path, 'Alice', '--include-images'],
     )
     self.assertIn('iVBORw0KGgo', output)
 

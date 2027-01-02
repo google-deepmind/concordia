@@ -1239,7 +1239,7 @@ concordia-log components sim.json --entity Alice --component MyComponent --key K
 concordia-log timeline sim.json Alice
 
 # Dump inflated JSON for jq/grep
-concordia-log dump sim.json | jq '.[] | .data.__act__.Value'
+concordia-log dump sim.json | jq '.[] | .data.value.__act__.Value'
 ```
 
 **Common patterns:**

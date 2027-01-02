@@ -404,6 +404,24 @@ def cmd_bundle(args):
     _emit(f'Wrote self-contained log viewer to {output_path}')
 
 
+def _add_global_flags(parser, default):
+  parser.add_argument(
+      '--json',
+      action='store_true',
+      default=default,
+      help='Output in JSON format (for piping to jq)',
+  )
+  parser.add_argument(
+      '--include-images',
+      action='store_true',
+      default=default,
+      help=(
+          'Include base64 image data instead of stripping it'
+          ' (bundle always includes it)'
+      ),
+  )
+
+
 def build_parser(parser_class=argparse.ArgumentParser):
   """Build and return the argument parser for concordia-log."""
   parser = parser_class(
@@ -427,21 +445,13 @@ def build_parser(parser_class=argparse.ArgumentParser):
           ' --component __act__ --key Key\n'
           '  concordia-log components sim.json --entity Alice'
           ' --component __act__ --key Key --step 3\n'
-          '  concordia-log dump sim.json | jq ".[] | .data.__act__.Value"\n'
+          '  concordia-log dump sim.json'
+          ' | jq ".[] | .data.value.__act__.Value"\n'
           '  concordia-log bundle sim.json --output sim_viewer.html\n'
           '  concordia-log actions sim.json Alice | grep "hello"\n'
       ),
   )
-  parser.add_argument(
-      '--json',
-      action='store_true',
-      help='Output in JSON format (for piping to jq)',
-  )
-  parser.add_argument(
-      '--include-images',
-      action='store_true',
-      help='Include base64 image data instead of stripping it',
-  )
+  _add_global_flags(parser, default=False)
 
   subparsers = parser.add_subparsers(dest='command', required=True)
 
@@ -552,6 +562,11 @@ def build_parser(parser_class=argparse.ArgumentParser):
       '--output',
       help='Output HTML path (default: <log_file>_viewer.html)',
   )
+
+  # Also accept the global flags after the subcommand. SUPPRESS keeps a
+  # subparser from resetting a flag that was given before the subcommand.
+  for p in subparsers.choices.values():
+    _add_global_flags(p, default=argparse.SUPPRESS)
 
   return parser
 

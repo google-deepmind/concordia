@@ -135,7 +135,7 @@ concordia-log components sim_structured.json --component tension_tracker --key K
 
 ```bash
 # Dump all entries as inflated JSON (references resolved)
-concordia-log dump sim_structured.json | jq '.[] | {step, entity_name, action: .data.__act__.Value}'
+concordia-log dump sim_structured.json | jq '.[] | {step, entity_name, action: .data.value.__act__.Value}'
 
 # Filter to one entity
 concordia-log dump sim_structured.json --entity Alice | jq '.'
