@@ -164,6 +164,7 @@ class SequentialBargainGameMaster(prefab_lib.Prefab):
             observation_component_key,
             display_events_key,
         ],
+        allow_llm_fallback=False,
     )
 
     scene_tracker_key = (
