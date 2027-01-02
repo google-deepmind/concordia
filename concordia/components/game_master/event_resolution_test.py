@@ -345,5 +345,25 @@ class DisplayEventsFilterTest(absltest.TestCase):
     self.assertNotIn('location_b', result)
 
 
+  def test_zero_events_to_retrieve_returns_no_events(self):
+    events = [
+        f'{EVENT_TAG} First event.',
+        f'{EVENT_TAG} Second event.',
+    ]
+    component = self._create_component(events)
+    component._num_events_to_retrieve = 0
+    self.assertEqual(component._make_pre_act_value(), '')
+
+  def test_negative_events_to_retrieve_returns_no_events(self):
+    events = [
+        f'{EVENT_TAG} First event.',
+        f'{EVENT_TAG} Second event.',
+        f'{EVENT_TAG} Third event.',
+    ]
+    component = self._create_component(events)
+    component._num_events_to_retrieve = -1
+    self.assertEqual(component._make_pre_act_value(), '')
+
+
 if __name__ == '__main__':
   absltest.main()

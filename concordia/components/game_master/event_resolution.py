@@ -334,10 +334,11 @@ class DisplayEvents(
     if self._event_filter_fn:
       events = [e for e in events if self._event_filter_fn(e)]
 
+    # A non-positive limit means "show no events". Guard explicitly, since
+    # events[-0:] would return every event and a negative limit would drop the
+    # oldest events instead of keeping the newest.
     limit = self._num_events_to_retrieve
-    if limit > len(events):
-      limit = len(events)
-    events = events[-limit:]
+    events = events[-limit:] if limit > 0 else []
     events = [
         f'{i}). {event.split(EVENT_TAG)[-1]}' for i, event in enumerate(events)
     ]
