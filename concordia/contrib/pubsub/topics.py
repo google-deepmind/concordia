@@ -118,14 +118,23 @@ class TopicSubscriber(pubsub.Subscriber):
       self, memo: dict[int, Any] | None = None
   ) -> 'TopicSubscriber':
     del memo
+    # Stateful operators keep their state in the stream, so the copy needs its
+    # own stream, which then continues from this one's state.
+    make_stream = getattr(self._subject, '_concordia_make_stream', None)
     copied = TopicSubscriber(
         publisher_component_key=self._publisher_component_key,
         initial_value=self._initial_value,
         pre_act_label=self.get_pre_act_label(),
-        subject=self._subject,
+        subject=make_stream() if make_stream is not None else self._subject,
     )
-    with copied._value_lock:  # pylint: disable=protected-access
-      copied._current_value = self.get_current_value()  # pylint: disable=protected-access
+    if make_stream is not None:
+      state: dict[str, Any] = dict(self.get_state())
+      for op_state in state.get('operator_state', ()):
+        op_state.pop('scheduler_state', None)  # Shared, and may have moved on.
+      copied.set_state(state)
+    else:
+      with copied._value_lock:  # pylint: disable=protected-access
+        copied._current_value = self.get_current_value()  # pylint: disable=protected-access
     return copied
 
 
@@ -493,7 +502,8 @@ class TopicBus:
       pre_act_label: Label of the component. Defaults to the topic name(s).
       render: Converts each `Message` to the string the entity sees.
       transform: Optional operator from the topic's `Message` stream to strings
-        (for example `operators.with_age(...)`); replaces `render`.
+        (for example `operators.with_age(...)`); replaces `render`. Called again
+        for each copy of a subscriber with stateful operators.
       pipeline: Extra ReactiveX operators applied to the rendered strings, for
         example `reactivex.operators.distinct_until_changed()`.
 
@@ -519,19 +529,25 @@ class TopicBus:
     from concordia.contrib.pubsub import operators as pubsub_operators  # pylint: disable=g-import-not-at-top
 
     del stack
-    with pubsub_operators.collect_hooks() as collected_hooks:
-      stream = source.pipe(to_text, *pipeline)
-    hooks = list(getattr(stream, '_concordia_state_hooks', ()))
-    for h in collected_hooks:
-      if h not in hooks:
-        hooks.append(h)
-    if hooks:
-      setattr(stream, '_concordia_state_hooks', hooks)
+    pipeline = tuple(pipeline)
+
+    def make_stream() -> reactivex.Observable:
+      with pubsub_operators.collect_hooks() as collected_hooks:
+        stream = source.pipe(to_text, *pipeline)
+      hooks = list(getattr(stream, '_concordia_state_hooks', ()))
+      for h in collected_hooks:
+        if h not in hooks:
+          hooks.append(h)
+      if hooks:
+        setattr(stream, '_concordia_state_hooks', hooks)
+        setattr(stream, '_concordia_make_stream', make_stream)
+      return stream
+
     return TopicSubscriber(
         publisher_component_key=None,
         initial_value=initial_value,
         pre_act_label=pre_act_label or ', '.join(names),
-        subject=stream,
+        subject=make_stream(),
     )
 
   def connect_publisher(

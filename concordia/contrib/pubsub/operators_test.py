@@ -14,8 +14,10 @@
 
 """Tests for the pub/sub belief operators."""
 
+import copy
 import json
 from typing import Any
+from unittest import mock
 
 from absl.testing import absltest
 from absl.testing import parameterized
@@ -450,6 +452,98 @@ class TransportTest(absltest.TestCase):
     self.assertEqual(
         transport_sub2.get_current_value(), transport_sub.get_current_value()
     )
+
+
+class CopiedSubscriberTest(parameterized.TestCase):
+
+  @parameterized.named_parameters(
+      ('with_age', lambda ticks, sim: operators.with_age(ticks)),
+      ('rolling_digest', lambda ticks, sim: operators.rolling_digest(3)),
+      (
+          'deadband',
+          lambda ticks, sim: lambda source: source.pipe(
+              operators.json_field('v'), operators.deadband(5.0)
+          ),
+      ),
+      (
+          'transport',
+          lambda ticks, sim: lambda source: source.pipe(
+              operators.transport(
+                  operators.Transport(latency=2, noise_sigma=1, fields=('v',)),
+                  seed=3,
+                  scheduler=sim,
+              ),
+              ops.map(topics.payload),
+          ),
+      ),
+      (
+          'combine_labelled',
+          lambda ticks, sim: lambda source: operators.combine_labelled({
+              'latest': source,
+              'first': source.pipe(ops.filter(lambda m: m.time == 0)),
+          }),
+      ),
+  )
+  def test_copy_and_original_both_follow_the_topic(self, make_transform):
+    sim = sim_time.SimTimeScheduler()
+    bus = topics.TopicBus(
+        clock=lambda: sim.tick, default_retention=topics.Retention.NONE
+    )
+    ticks = bus.observable('world.tick').pipe(ops.map(lambda m: m.time))
+
+    def make_subscriber():
+      return bus.make_subscriber('t', transform=make_transform(ticks, sim))
+
+    never_copied = make_subscriber()
+    original = make_subscriber()
+    copied = None
+    for step in range(7):
+      if step == 3:  # With a message in flight and state in every operator.
+        copied = copy.deepcopy(original)
+      bus.publish('world.tick', str(step))
+      if step != 3:  # The copy first has to work with the state it got.
+        bus.publish('t', json.dumps({'v': step}))
+      sim.advance()
+      expected = never_copied.get_current_value()
+      self.assertEqual(original.get_current_value(), expected)
+      if copied is not None:
+        self.assertEqual(copied.get_current_value(), expected)
+
+  def test_copy_has_its_own_checkpoint(self):
+    bus = topics.TopicBus()
+    original = bus.make_subscriber(
+        't', transform=operators.rolling_digest(3, bullet='', separator=' ')
+    )
+    bus.publish('t', 'a')
+    saved = original.get_state()
+    bus.publish('t', 'b')
+    copied = copy.deepcopy(original)
+    copied.set_state(saved)
+    bus.publish('t', 'c')
+    self.assertEqual(copied.get_current_value(), 'a c')
+    self.assertEqual(original.get_current_value(), 'a b c')
+
+  def test_copy_leaves_the_shared_scheduler_alone(self):
+    sim = sim_time.SimTimeScheduler()
+    bus = topics.TopicBus()
+    original = bus.make_subscriber(
+        't',
+        transform=operators.transport(
+            operators.Transport(latency=2), scheduler=sim
+        ),
+    )
+    with mock.patch.object(sim, 'set_state') as set_state:
+      copy.deepcopy(original)
+    set_state.assert_not_called()
+
+  def test_copy_ignores_later_changes_to_the_pipeline_list(self):
+    bus = topics.TopicBus()
+    pipeline = [operators.rolling_digest(2, bullet='', separator=' ')]
+    original = bus.make_subscriber('t', pipeline=pipeline)
+    pipeline.append(ops.map(str.upper))
+    copied = copy.deepcopy(original)
+    bus.publish('t', 'a')
+    self.assertEqual(copied.get_current_value(), 'a')
 
 
 if __name__ == '__main__':
