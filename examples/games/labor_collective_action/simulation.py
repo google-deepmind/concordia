@@ -484,11 +484,13 @@ class InventoryPayoffHandler:
     """Generates descriptive observations for each player.
 
     Args:
-      scores: Mapping from player name to their score this round.
+      scores: Mapping from player name to their total score so far. Unused, as
+        the observations describe the latest work day.
 
     Returns:
       Mapping from player name to their observation string.
     """
+    del scores
     joint_action = self._latest_joint_action
     results = {}
 
@@ -503,7 +505,7 @@ class InventoryPayoffHandler:
         continue
 
       choice = joint_action.get(name, "unknown")
-      score = scores.get(name, 0.0)
+      score = self._latest_scores.get(name, 0.0)
       inv = self._inventory.get_player_inventory(name)
       cumulative = inv.get("coin", 0.0)
 
